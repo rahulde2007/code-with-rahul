@@ -1,5 +1,5 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { MessageCircle, Send, X } from 'lucide-react';
+import { Send, X } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import './ChatWidget.css';
 
@@ -163,10 +163,21 @@ const ChatWidget = () => {
       <button
         type="button"
         className="chat-widget__button"
+        style={{ backgroundColor: '#000000' }}
         aria-label={isOpen ? 'Close chat' : 'Open chat'}
         onClick={() => setIsOpen((open) => !open)}
       >
-        {isOpen ? <X size={22} /> : <MessageCircle size={22} />}
+        {isOpen ? (
+          <X size={22} />
+        ) : (
+          <img
+            src="/assets/chatbot.jpg"
+            alt="Chatbot"
+            width={54}
+            height={54}
+            className="rounded-full object-cover"
+          />
+        )}
       </button>
     </div>
   );
