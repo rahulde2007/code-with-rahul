@@ -174,8 +174,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-  color: hsl(var(--primary-foreground));
-  background: hsl(var(--primary));
+  color: #ffffff;
+  background: #000000;
 }
 
 .chat-widget__send:disabled,

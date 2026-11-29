@@ -167,16 +167,12 @@ const ChatWidget = () => {
         aria-label={isOpen ? 'Close chat' : 'Open chat'}
         onClick={() => setIsOpen((open) => !open)}
       >
-        {isOpen ? (
-          <X size={22} />
-        ) : (
-          <img
-            src="/assets/chatbot-logo.jpg"
-            alt="Chatbot"
-            className="rounded-full"
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          />
-        )}
+        <img
+          src="/assets/chatbot-logo.jpg"
+          alt="Chatbot"
+          className="rounded-full"
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+        />
       </button>
     </div>
   );
