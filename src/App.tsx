@@ -1,5 +1,7 @@
+import { useCallback, useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
+import KineticPreloader from './components/loader/KineticPreloader';
 import SEO from './components/SEO';
 import Navbar from './components/layout/Navbar';
 import Hero from './components/Hero';
@@ -75,11 +77,28 @@ const AnimatedRoutes = () => {
 const App = () => {
   const { isCommandPaletteOpen, setCommandPaletteOpen } = useUIStore();
   const { setActiveLink } = useAppStore();
+  const [isLoaderVisible, setIsLoaderVisible] = useState(true);
+
+  const handleLoaderDone = useCallback(() => {
+    setIsLoaderVisible(false);
+  }, []);
+
+  useEffect(() => {
+    if (!isLoaderVisible) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isLoaderVisible]);
 
   return (
     <Router>
       <ScrollToTop />
       <SEO />
+      {isLoaderVisible && <KineticPreloader onDone={handleLoaderDone} />}
       <div className="min-h-screen bg-background text-foreground overflow-x-hidden relative">
         <Navbar />
         <AnimatedRoutes />
