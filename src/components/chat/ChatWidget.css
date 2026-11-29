@@ -1,0 +1,196 @@
+.chat-widget {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.chat-widget__button,
+.chat-widget__close,
+.chat-widget__send {
+  border: 1px solid hsl(var(--border));
+  cursor: pointer;
+}
+
+.chat-widget__button {
+  width: 56px;
+  height: 56px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: hsl(var(--primary-foreground));
+  background: hsl(var(--primary));
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+}
+
+.chat-widget__panel {
+  width: 360px;
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+}
+
+.chat-widget__header {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px 0 16px;
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+.chat-widget__header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.chat-widget__close {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: hsl(var(--foreground));
+  background: hsl(var(--muted));
+}
+
+.chat-widget__messages {
+  min-height: 220px;
+  max-height: calc(70vh - 128px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+}
+
+.chat-widget__empty {
+  margin: auto;
+  color: hsl(var(--muted-foreground));
+  font-size: 13px;
+}
+
+.chat-widget__message {
+  max-width: 82%;
+  padding: 9px 11px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-widget__message--user {
+  align-self: flex-end;
+  color: hsl(var(--primary-foreground));
+  background: hsl(var(--primary));
+  border-bottom-right-radius: 4px;
+}
+
+.chat-widget__message--assistant {
+  align-self: flex-start;
+  color: hsl(var(--foreground));
+  background: hsl(var(--muted));
+  border-bottom-left-radius: 4px;
+}
+
+.chat-widget__typing {
+  align-self: flex-start;
+  display: inline-flex;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: hsl(var(--muted));
+}
+
+.chat-widget__typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: hsl(var(--muted-foreground));
+  animation: chat-widget-bounce 1s infinite ease-in-out;
+}
+
+.chat-widget__typing span:nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+.chat-widget__typing span:nth-child(3) {
+  animation-delay: 0.24s;
+}
+
+@keyframes chat-widget-bounce {
+  0%, 80%, 100% { opacity: 0.35; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-3px); }
+}
+
+.chat-widget__composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid hsl(var(--border));
+}
+
+.chat-widget__input {
+  flex: 1;
+  resize: none;
+  min-width: 0;
+  min-height: 40px;
+  max-height: 100px;
+  border: 1px solid hsl(var(--input));
+  border-radius: 10px;
+  outline: none;
+  padding: 9px 10px;
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+  font: inherit;
+  font-size: 14px;
+}
+
+.chat-widget__input:focus {
+  border-color: hsl(var(--ring));
+}
+
+.chat-widget__send {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: hsl(var(--primary-foreground));
+  background: hsl(var(--primary));
+}
+
+.chat-widget__send:disabled,
+.chat-widget__input:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (max-width: 640px) {
+  .chat-widget {
+    right: 16px;
+    bottom: 16px;
+  }
+
+  .chat-widget__panel {
+    width: calc(100vw - 32px);
+  }
+}

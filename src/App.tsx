@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import KineticPreloader from './components/loader/KineticPreloader';
+import ChatWidget from './components/chat/ChatWidget';
 import SEO from './components/SEO';
 import Navbar from './components/layout/Navbar';
 import Hero from './components/Hero';
@@ -101,6 +102,7 @@ const App = () => {
       <ScrollToTop />
       <SEO />
       {isLoaderVisible && <KineticPreloader onDone={handleLoaderDone} />}
+      <ChatWidget />
       <div className="min-h-screen bg-background text-foreground overflow-x-hidden relative">
         <Navbar />
         <AnimatedRoutes />

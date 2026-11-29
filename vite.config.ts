@@ -13,6 +13,7 @@ import clapsHandler from './api/claps'
 import photoLikesHandler from './api/photo-likes'
 import visitHandler from './api/visit'
 import viewsHandler from './api/views'
+import chatHandler from './api/chat'
 
 const githubContributionsApi = (): Plugin => ({
   name: 'github-contributions-api',
@@ -92,6 +93,7 @@ export default defineConfig(({ mode }) => {
       createApiPlugin('photo-likes-api', '/api/photo-likes', photoLikesHandler),
       createApiPlugin('visit-api', '/api/visit', visitHandler),
       createApiPlugin('views-api', '/api/views', viewsHandler),
+      createApiPlugin('chat-api', '/api/chat', chatHandler),
     ],
   };
 })
