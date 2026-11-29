@@ -46,17 +46,6 @@ export const projects: Project[] = [
     tags: ['HTML5', 'CSS3', 'JavaScript'],
   },
   {
-    id: 3,
-    slug: 'rahuls-3d-world',
-    title: "Rahul's 3D World",
-    description: 'An interactive 3D personal portfolio featuring a 3D character scene, smooth scrolling animations, projects, skills, and education.',
-    category: 'Frontend',
-    filterCategories: ['Frontend'],
-    github: 'https://github.com/rahulde2007/rahuls-3d-world',
-    demo: 'https://rahuls-3d-world.vercel.app/',
-    tags: ['React', 'TypeScript', 'Vite', 'Tailwind CSS', 'Three.js', 'GSAP'],
-  },
-  {
     id: 4,
     slug: 'calcx-pro-calculator',
     title: 'Calcx-Pro Calculator',
