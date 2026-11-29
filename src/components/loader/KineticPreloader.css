@@ -1,7 +1,7 @@
 .km-preloader {
   position: fixed;
   inset: 0;
-  z-index: 100000;
+  z-index: 2147483647;
   background-color: #000000;
   display: flex;
   align-items: center;
@@ -216,4 +216,8 @@
   .km-preloader .km-tile {
     animation: none;
   }
+}
+
+body.km-loading #oneko {
+  display: none !important;
 }

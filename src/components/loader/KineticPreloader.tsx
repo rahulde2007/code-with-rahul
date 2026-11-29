@@ -153,7 +153,7 @@ const KineticPreloader = ({ onDone }: KineticPreloaderProps) => {
 
         <div className="km-telemetry-box">
           <div className="km-meta-row">
-            <span className="km-title-tag">KINETIC MORPH</span>
+            <span className="km-title-tag">RAHUL DE</span>
             <span ref={statusRef} id="km-status" className="km-status-tag">INITIALIZING</span>
           </div>
           <div className="km-track-line">

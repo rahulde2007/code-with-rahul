@@ -67,7 +67,6 @@ code-with-rahul/
 ├── .eslintrc.json
 ├── .gitignore
 ├── .prettierrc
-├── LICENSE
 ├── README.md
 ├── index.html
 ├── og-meta.config.ts

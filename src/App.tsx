@@ -87,9 +87,11 @@ const App = () => {
     if (!isLoaderVisible) return;
 
     const previousOverflow = document.body.style.overflow;
+    document.body.classList.add('km-loading');
     document.body.style.overflow = 'hidden';
 
     return () => {
+      document.body.classList.remove('km-loading');
       document.body.style.overflow = previousOverflow;
     };
   }, [isLoaderVisible]);
