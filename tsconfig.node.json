@@ -14,6 +14,7 @@
   "include": [
     "vite.config.ts",
     "api/**/*.ts",
+    "scripts/**/*.ts",
     "src/lib/githubContributions.ts"
   ]
 }
