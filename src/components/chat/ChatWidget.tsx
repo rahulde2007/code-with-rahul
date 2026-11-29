@@ -163,7 +163,7 @@ const ChatWidget = () => {
       <button
         type="button"
         className="chat-widget__button"
-        style={{ backgroundColor: '#000000' }}
+        style={{ backgroundColor: '#000000', width: '40px', height: '40px' }}
         aria-label={isOpen ? 'Close chat' : 'Open chat'}
         onClick={() => setIsOpen((open) => !open)}
       >
@@ -171,11 +171,10 @@ const ChatWidget = () => {
           <X size={22} />
         ) : (
           <img
-            src="/assets/chatbot.jpg"
+            src="/assets/chatbot-logo.jpg"
             alt="Chatbot"
-            width={54}
-            height={54}
-            className="rounded-full object-cover"
+            className="rounded-full"
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
           />
         )}
       </button>
