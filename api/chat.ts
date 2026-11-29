@@ -87,9 +87,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'llama-3.1-8b-instant',
+        model: 'openai/gpt-oss-20b',
         max_tokens: 400,
         temperature: 0.4,
+        reasoning_effort: 'low',
         messages: [
           {
             role: 'system',
