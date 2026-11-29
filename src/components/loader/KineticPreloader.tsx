@@ -5,7 +5,7 @@ type KineticPreloaderProps = {
   onDone: () => void;
 };
 
-const DURATION = 8000;
+const DURATION = 10000;
 const lerpSpeed = 7.5;
 
 const KineticPreloader = ({ onDone }: KineticPreloaderProps) => {
