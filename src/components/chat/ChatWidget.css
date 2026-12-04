@@ -30,8 +30,12 @@
 }
 
 .chat-widget__panel {
-  width: 360px;
-  max-height: 70vh;
+  width: 340px;
+  min-width: min(340px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  height: min(400px, calc(100vh - 96px));
+  min-height: min(400px, calc(100vh - 96px));
+  max-height: min(400px, calc(100vh - 96px));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -43,6 +47,7 @@
 }
 
 .chat-widget__header {
+  flex: 0 0 auto;
   min-height: 56px;
   display: flex;
   align-items: center;
@@ -69,9 +74,11 @@
 }
 
 .chat-widget__messages {
-  min-height: 220px;
-  max-height: calc(70vh - 128px);
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -139,6 +146,7 @@
 }
 
 .chat-widget__composer {
+  flex: 0 0 auto;
   display: flex;
   align-items: flex-end;
   gap: 8px;
