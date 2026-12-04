@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { books } from './Bookshelf';
 import useThemeStore from '../store/useThemeStore';
-import './CommandPalette.css';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -473,29 +472,16 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose: propOn
         >
           {/* Search Header Container (Swaps to bottom on mobile) */}
           <div className="p-4 pb-4 md:pb-2">
-            <div className="cmd-palette-search" role="search">
-              <div className="cmd-palette-search__glow" aria-hidden="true" />
-              <div className="cmd-palette-search__dark-frame" aria-hidden="true" />
-              <div className="cmd-palette-search__dark-frame" aria-hidden="true" />
-              <div className="cmd-palette-search__dark-frame" aria-hidden="true" />
-              <div className="cmd-palette-search__white-frame" aria-hidden="true" />
-              <div className="cmd-palette-search__border-frame" aria-hidden="true" />
-              <div className="cmd-palette-search__main">
-                <Search className="cmd-palette-search__icon" aria-hidden="true" />
-                <label className="sr-only" htmlFor="command-palette-search">
-                  Search commands
-                </label>
-                <input
-                  id="command-palette-search"
-                  ref={inputRef}
-                  type="text"
-                  placeholder="Type a command or search..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="cmd-palette-search__input"
-                  autoComplete="off"
-                />
-              </div>
+            <div className="flex items-center bg-muted border border-border rounded-xl px-3.5 py-2.5 shadow-inner">
+              <Search className="w-4 h-4 text-muted-foreground mr-2.5 flex-shrink-0" />
+              <input
+                ref={inputRef}
+                type="text"
+                placeholder="Type a command or search..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="flex-1 bg-transparent text-foreground placeholder-muted-foreground outline-none text-sm font-outfit font-light"
+              />
             </div>
           </div>
 

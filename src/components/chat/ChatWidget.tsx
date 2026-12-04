@@ -138,16 +138,24 @@ const ChatWidget = () => {
           </div>
 
           <form className="chat-widget__composer" onSubmit={sendMessage}>
-            <textarea
-              className="chat-widget__input"
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              onKeyDown={handleKeyDown}
-              maxLength={500}
-              rows={2}
-              placeholder="Type a message"
-              disabled={isLoading}
-            />
+            <div className="chat-widget__input-glow">
+              <div className="chat-widget__glow" aria-hidden="true" />
+              <div className="chat-widget__dark-frame" aria-hidden="true" />
+              <div className="chat-widget__dark-frame" aria-hidden="true" />
+              <div className="chat-widget__dark-frame" aria-hidden="true" />
+              <div className="chat-widget__white-frame" aria-hidden="true" />
+              <div className="chat-widget__border-frame" aria-hidden="true" />
+              <textarea
+                className="chat-widget__input"
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                onKeyDown={handleKeyDown}
+                maxLength={500}
+                rows={2}
+                placeholder="Type a message"
+                disabled={isLoading}
+              />
+            </div>
             <button
               type="submit"
               className="chat-widget__send"
