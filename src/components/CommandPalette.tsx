@@ -371,29 +371,6 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose: propOn
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      const isTextField =
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        Boolean(target?.isContentEditable || target?.closest('[contenteditable="true"]'));
-
-      if (
-        event.key.toUpperCase() === 'U' &&
-        event.shiftKey &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey
-      ) {
-        if (isTextField) return;
-        const onekoItem = searchItems.find(item => item.id === 'open-oneko');
-        if (onekoItem) {
-          event.preventDefault();
-          playClickSound();
-          handleItemAction(onekoItem);
-        }
-        return;
-      }
-
       if (!isOpen) return;
 
       switch (event.key) {
