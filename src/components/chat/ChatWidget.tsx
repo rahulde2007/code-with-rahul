@@ -18,6 +18,7 @@ const ChatWidget = () => {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const messageEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     const updateLoaderVisibility = () => {
@@ -89,6 +90,7 @@ const ChatWidget = () => {
       ]);
     } finally {
       setIsLoading(false);
+      inputRef.current?.focus();
     }
   };
 
@@ -146,6 +148,7 @@ const ChatWidget = () => {
               <div className="chat-widget__white-frame" aria-hidden="true" />
               <div className="chat-widget__border-frame" aria-hidden="true" />
               <textarea
+                ref={inputRef}
                 className="chat-widget__input"
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
@@ -153,14 +156,13 @@ const ChatWidget = () => {
                 maxLength={500}
                 rows={2}
                 placeholder="Type a message"
-                disabled={isLoading}
               />
             </div>
             <button
               type="submit"
               className="chat-widget__send"
               aria-label="Send message"
-              disabled={isLoading || !input.trim()}
+              disabled={!input.trim()}
             >
               <Send size={18} />
             </button>

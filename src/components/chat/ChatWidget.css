@@ -337,8 +337,7 @@
   background: #000000;
 }
 
-.chat-widget__send:disabled,
-.chat-widget__input:disabled {
+.chat-widget__send:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
