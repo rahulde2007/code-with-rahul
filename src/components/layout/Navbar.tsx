@@ -22,9 +22,26 @@ const Navbar = () => {
   // Keyboard shortcut for command palette
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const isTextField =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        Boolean(target?.isContentEditable || target?.closest('[contenteditable="true"]'));
+
       if ((event.ctrlKey || event.metaKey) && event.key === 'k') {
         event.preventDefault();
         setCommandPaletteOpen(true);
+      }
+      if (
+        event.key.toUpperCase() === 'K' &&
+        event.shiftKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !isTextField
+      ) {
+        event.preventDefault();
+        useUIStore.getState().toggleCommandPalette();
       }
       if (event.key === 'Escape') {
         setCommandPaletteOpen(false);
