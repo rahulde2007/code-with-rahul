@@ -147,25 +147,27 @@ const ChatWidget = () => {
               <div className="chat-widget__dark-frame" aria-hidden="true" />
               <div className="chat-widget__white-frame" aria-hidden="true" />
               <div className="chat-widget__border-frame" aria-hidden="true" />
-              <textarea
-                ref={inputRef}
-                className="chat-widget__input"
-                value={input}
-                onChange={(event) => setInput(event.target.value)}
-                onKeyDown={handleKeyDown}
-                maxLength={500}
-                rows={2}
-                placeholder="Type a message"
-              />
+              <div className="chat-widget__input-box">
+                <textarea
+                  ref={inputRef}
+                  className="chat-widget__input"
+                  value={input}
+                  onChange={(event) => setInput(event.target.value)}
+                  onKeyDown={handleKeyDown}
+                  maxLength={500}
+                  rows={2}
+                  placeholder="Type a message"
+                />
+                <button
+                  type="submit"
+                  className="chat-widget__send"
+                  aria-label="Send message"
+                  disabled={!input.trim()}
+                >
+                  <Send size={18} />
+                </button>
+              </div>
             </div>
-            <button
-              type="submit"
-              className="chat-widget__send"
-              aria-label="Send message"
-              disabled={!input.trim()}
-            >
-              <Send size={18} />
-            </button>
           </form>
         </section>
       )}
