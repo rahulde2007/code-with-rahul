@@ -93,7 +93,35 @@
     { id: 'vaporwave', file: '/oneko/oneko-vaporwave.gif' }
   ];
 
+  let rafId = null;
+  let listenersAttached = false;
+
+  function stopNeko() {
+    if (rafId !== null) {
+      window.cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    if (nekoEl.isConnected) {
+      nekoEl.remove();
+    }
+  }
+
+  function startNeko() {
+    if (!nekoEl.isConnected) {
+      document.body.appendChild(nekoEl);
+    }
+    if (rafId === null) {
+      lastFrameTimestamp = undefined;
+      rafId = window.requestAnimationFrame(onAnimationFrame);
+    }
+  }
+
   function setVariant(variantId) {
+    if (variantId === 'none') {
+      localStorage.setItem('oneko-variant', 'none');
+      stopNeko();
+      return;
+    }
     const allowed = ['classic', 'dog', 'tora', 'maia', 'vaporwave'];
     if (!allowed.includes(variantId)) {
       variantId = 'classic';
@@ -104,6 +132,7 @@
       nekoFile = '/oneko/oneko.gif';
     }
     nekoEl.style.backgroundImage = `url(${nekoFile})`;
+    startNeko();
   }
 
   function showNekoSelector() {
@@ -214,6 +243,32 @@
           background-position: -96px -96px;
           image-rendering: pixelated;
         }
+        .oneko-item--off {
+          position: relative;
+        }
+        .oneko-off-overlay {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: 32px;
+          height: 32px;
+          transform: translate(-50%, -50%);
+          border: 2.5px solid #ef4444;
+          border-radius: 50%;
+          box-sizing: border-box;
+          pointer-events: none;
+        }
+        .oneko-off-overlay::after {
+          content: '';
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: 28px;
+          height: 2.5px;
+          background: #ef4444;
+          transform: translate(-50%, -50%) rotate(45deg);
+          border-radius: 9999px;
+        }
       `;
       document.head.appendChild(styleEl);
     }
@@ -296,6 +351,27 @@
       gridContainer.appendChild(itemBtn);
     });
 
+    const offBtn = document.createElement('button');
+    offBtn.className = `oneko-item oneko-item--off ${activeVariant === 'none' ? 'active' : ''}`;
+    offBtn.title = 'Off';
+    offBtn.setAttribute('aria-label', 'Turn Oneko off');
+
+    const offPreview = document.createElement('div');
+    offPreview.className = 'oneko-preview';
+    offPreview.style.backgroundImage = `url(${variants[0].file})`;
+
+    const offOverlay = document.createElement('span');
+    offOverlay.className = 'oneko-off-overlay';
+    offOverlay.setAttribute('aria-hidden', 'true');
+
+    offBtn.appendChild(offPreview);
+    offBtn.appendChild(offOverlay);
+    offBtn.onclick = () => {
+      setVariant('none');
+      closeAll();
+    };
+    gridContainer.appendChild(offBtn);
+
     modal.appendChild(gridContainer);
     document.body.appendChild(modal);
   }
@@ -314,43 +390,47 @@
     nekoEl.style.top = `${nekoPosY - 16}px`;
     nekoEl.style.zIndex = 2147483647;
 
-    // Load saved variant or default
-    const savedVariant = localStorage.getItem('oneko-variant') || 'classic';
-    setVariant(savedVariant);
+    if (!listenersAttached) {
+      listenersAttached = true;
 
-    document.body.appendChild(nekoEl);
+      // Track mouse coordinates
+      document.addEventListener('mousemove', function (event) {
+        mousePosX = event.clientX;
+        mousePosY = event.clientY;
+      });
 
-    // Track mouse coordinates
-    document.addEventListener('mousemove', function (event) {
-      mousePosX = event.clientX;
-      mousePosY = event.clientY;
-    });
-
-    // Right-click listener to change variant
-    nekoEl.addEventListener('contextmenu', function (event) {
-      event.preventDefault();
-      showNekoSelector();
-    });
-
-    // Mobile double tap or long tap alternative interface
-    let lastTap = 0;
-    nekoEl.addEventListener('touchend', function (event) {
-      const currentTime = new Date().getTime();
-      const tapLength = currentTime - lastTap;
-      if (tapLength < 300 && tapLength > 0) {
+      // Right-click listener to change variant
+      nekoEl.addEventListener('contextmenu', function (event) {
         event.preventDefault();
         showNekoSelector();
-      }
-      lastTap = currentTime;
-    });
+      });
 
-    window.requestAnimationFrame(onAnimationFrame);
+      // Mobile double tap or long tap alternative interface
+      let lastTap = 0;
+      nekoEl.addEventListener('touchend', function (event) {
+        const currentTime = new Date().getTime();
+        const tapLength = currentTime - lastTap;
+        if (tapLength < 300 && tapLength > 0) {
+          event.preventDefault();
+          showNekoSelector();
+        }
+        lastTap = currentTime;
+      });
+    }
+
+    // Load saved variant or default
+    const savedVariant = localStorage.getItem('oneko-variant') || 'classic';
+    if (savedVariant === 'none') {
+      return;
+    }
+    setVariant(savedVariant);
   }
 
   let lastFrameTimestamp;
 
   function onAnimationFrame(timestamp) {
     if (!nekoEl.isConnected) {
+      rafId = null;
       return;
     }
     if (!lastFrameTimestamp) {
@@ -360,7 +440,7 @@
       lastFrameTimestamp = timestamp;
       frame();
     }
-    window.requestAnimationFrame(onAnimationFrame);
+    rafId = window.requestAnimationFrame(onAnimationFrame);
   }
 
   function setSprite(name, frame) {
@@ -465,6 +545,8 @@
     nekoEl.style.left = `${nekoPosX - 16}px`;
     nekoEl.style.top = `${nekoPosY - 16}px`;
   }
+
+  window.openOnekoSelector = showNekoSelector;
 
   init();
 })();

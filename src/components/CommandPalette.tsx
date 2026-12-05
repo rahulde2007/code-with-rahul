@@ -223,6 +223,18 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose: propOn
         onClose();
       }
     },
+    {
+      id: 'open-oneko',
+      title: 'Open Oneko',
+      description: 'Choose a cat for the page',
+      category: 'navigation',
+      action: () => {
+        onClose();
+        setTimeout(() => {
+          (window as Window & { openOnekoSelector?: () => void }).openOnekoSelector?.();
+        }, 300);
+      }
+    },
     ...bookItems,
 
     // Actions
