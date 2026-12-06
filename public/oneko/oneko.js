@@ -1,5 +1,5 @@
 // oneko.js: Customized with companion selector on right-click
-// Original base: https://github.com/adryd325/oneko.js
+// Original base: https://github.com/rahulde2007/Oneko
 
 (function oneko() {
   const isReducedMotion =

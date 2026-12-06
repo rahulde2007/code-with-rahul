@@ -703,6 +703,7 @@ html {
   height: 80px;
   z-index: 40;
   pointer-events: none;
+  -webkit-user-select: none;
   user-select: none;
   background: linear-gradient(to top, hsl(var(--background)) 15%, transparent);
 }
@@ -742,8 +743,8 @@ html {
 }
 
 .blog-custom-checkbox {
-  appearance: none;
   -webkit-appearance: none;
+  appearance: none;
   width: 1.25rem;
   height: 1.25rem;
   border-radius: 4px;

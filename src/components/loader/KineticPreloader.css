@@ -6,6 +6,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  -webkit-user-select: none;
   user-select: none;
   clip-path: circle(150% at 50% 50%);
   pointer-events: auto;
