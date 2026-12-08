@@ -3,8 +3,15 @@ import { SectionButton } from './ui/SectionButton';
 import ScrollReveal from './ui/ScrollReveal';
 import { projects } from '../constants/projects';
 
+const FEATURED_PROJECT_SLUGS = [
+  'wifi-qr-generator',
+  'calcx-pro-calculator',
+] as const;
+
 const Projects = () => {
-  const featuredProjects = projects;
+  const featuredProjects = FEATURED_PROJECT_SLUGS.map((slug) =>
+    projects.find((project) => project.slug === slug),
+  ).filter((project): project is (typeof projects)[number] => Boolean(project));
 
   return (
     <section id="projects" className="pt-1 pb-6 md:pb-8 bg-background">
