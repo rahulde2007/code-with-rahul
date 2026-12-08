@@ -42,6 +42,8 @@ const Blog = () => {
               <LinkPreview
                 to={`/blog/${post.slug}`}
                 imageSrc={post.image}
+                title={post.title}
+                date={post.date}
                 onHoverChange={(hovered) => {
                   if (hovered) {
                     import(`../content/blog/${post.slug}.mdx`).catch(() => {});
@@ -84,7 +86,7 @@ const Blog = () => {
           className="text-center mt-6"
           delay={0.3}
         >
-          <SectionButton to="/blog" text="Show all blogs" icon={null} />
+          <SectionButton to="/blog" text="Show all blogs" icon={null} className="text-base sm:text-sm py-2 sm:py-1.5" />
         </ScrollReveal>
       </div>
     </section>
