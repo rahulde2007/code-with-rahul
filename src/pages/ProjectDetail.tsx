@@ -38,7 +38,7 @@ const ProjectDetail = () => {
   if (!project || !content) {
     return (
       <main className="min-h-screen bg-background px-6 py-24 text-foreground">
-        <div className="mx-auto max-w-3xl">
+        <div className="mx-auto max-w-[690px]">
           <h1 className="font-hanken text-3xl font-bold">Project not found</h1>
           <p className="mt-3 text-muted-foreground">
             This project page is unavailable. Return to the project list to explore the portfolio.
@@ -66,7 +66,7 @@ const ProjectDetail = () => {
 
   return (
     <main className="min-h-screen bg-background text-foreground">
-      <article className="mx-auto w-full max-w-5xl px-6 pb-24 pt-12 md:px-8 md:pt-16">
+      <article className="mx-auto w-full max-w-[690px] px-6 pb-24 pt-12 md:pt-16">
         <ScrollReveal>
           <Link
             to="/projects"

@@ -82,7 +82,7 @@ const Sponsors = () => {
 
   return (
     <section id="sponsors" className="pt-8 pb-8 bg-background">
-      <div className="max-w-3xl mx-auto w-full px-6">
+      <div className="max-w-[690px] mx-auto w-full px-6">
         <ScrollReveal className="mb-6">
           <h2 className="text-3xl font-bold text-foreground font-excon">
             Sponsors

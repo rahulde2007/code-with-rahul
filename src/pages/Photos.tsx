@@ -201,7 +201,7 @@ const Photos = () => {
                     animation: progress-animation 4000ms linear forwards;
                 }
             `}</style>
-            <div className="max-w-6xl mx-auto px-6 mb-16">
+            <div className="max-w-[690px] mx-auto w-full px-6 mb-16">
                 {/* Header Section */}
                 <ScrollReveal>
                     <div className="text-center">
@@ -222,7 +222,7 @@ const Photos = () => {
                 </ScrollReveal>
             </div>
 
-            <div className="max-w-4xl mx-auto w-full px-6">
+            <div className="max-w-[690px] mx-auto w-full px-6">
                 <CategorySelector
                     tags={photoTags}
                     selectedCategory={selectedCategory}

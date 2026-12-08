@@ -62,7 +62,7 @@ const Contact = () => {
       {/* Header */}
       <div className="pb-6 mb-4">
         <ScrollReveal>
-          <div className="max-w-3xl mx-auto w-full px-6 text-center">
+          <div className="max-w-[690px] mx-auto w-full px-6 text-center">
             <h1 className="text-4xl md:text-4xl font-bold mb-6 font-bricolage">
               <span className="text-foreground font-bricolage">
                 Let's Work Together
@@ -77,7 +77,7 @@ const Contact = () => {
 
       {/* Contact Content */}
       <section className="pb-16">
-        <div className="max-w-3xl mx-auto w-full px-6">
+        <div className="max-w-[690px] mx-auto w-full px-6">
           {/* Contact Form */}
           <ScrollReveal delay={0.2}>
             <div className="border-border bg-card border backdrop-blur-sm rounded-2xl p-8 shadow-lg">
