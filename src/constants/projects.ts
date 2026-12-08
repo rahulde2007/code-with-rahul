@@ -26,16 +26,6 @@ export type ProjectFilterCategory =
 
 export const projects: Project[] = [
   {
-    id: 1,
-    slug: 'wifi-qr-generator',
-    title: 'WiFi QR Generator',
-    description: 'A modern, lightweight, offline-capable WiFi QR code generator that creates scannable QR codes directly in the browser while keeping network credentials private.',
-    category: 'Utility',
-    filterCategories: ['Frontend', 'Utility'],
-    github: 'https://github.com/rahulde2007/WiFi-QR-Generator',
-    tags: ['HTML5', 'CSS3', 'JavaScript', 'Vite'],
-  },
-  {
     id: 2,
     slug: 'github-achievement-hunt',
     title: 'GitHub Achievement Hunt',
@@ -54,5 +44,15 @@ export const projects: Project[] = [
     filterCategories: ['Frontend', 'Utility'],
     github: 'https://github.com/rahulde2007/Calcx-Pro-Calculator',
     tags: ['React', 'TypeScript', 'Vite', 'Tailwind CSS'],
+  },
+  {
+    id: 1,
+    slug: 'wifi-qr-generator',
+    title: 'WiFi QR Generator',
+    description: 'A modern, lightweight, offline-capable WiFi QR code generator that creates scannable QR codes directly in the browser while keeping network credentials private.',
+    category: 'Utility',
+    filterCategories: ['Frontend', 'Utility'],
+    github: 'https://github.com/rahulde2007/WiFi-QR-Generator',
+    tags: ['HTML5', 'CSS3', 'JavaScript', 'Vite'],
   },
 ];
