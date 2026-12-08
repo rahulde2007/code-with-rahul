@@ -14,11 +14,11 @@ export const AboutContent = () => {
                 </h1>
             </div>
             <div className="flex flex-col gap-6">
-                <p className="text-muted-foreground font-satoshi text-sm md:text-base leading-relaxed">
+                <p className="text-muted-foreground leading-relaxed text-[1rem] font-hanken">
                     I'm Rahul De, a Computer Science Engineering student and aspiring Full-Stack Developer passionate about turning ideas into meaningful digital experiences.
                     With a growing foundation in programming, modern web technologies, and problem-solving, I enjoy building intuitive interfaces and practical applications that balance functionality with thoughtful design.
                 </p>
-                <p className="text-muted-foreground font-satoshi text-sm md:text-base leading-relaxed">
+                <p className="text-muted-foreground leading-relaxed text-[1rem] font-hanken">
                     I’m constantly exploring new technologies, refining my development skills, and contributing to open-source projects.
                     My goal is to grow as a software developer by creating impactful solutions, embracing new challenges, and learning through every project I build.
                 </p>
