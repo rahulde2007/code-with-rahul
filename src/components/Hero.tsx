@@ -346,15 +346,13 @@ const Hero = () => {
 
         {/* Buttons */}
         <div className="flex flex-wrap items-center gap-3 mt-8 px-1">
-          <a
-            href="/assets/RAHUL%20DE%20RESUME.pdf"
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            to="/resume"
             className="flex items-center gap-1.5 px-3.5 py-2 font-hanken rounded-lg border border-input bg-background hover:bg-accent hover:text-accent-foreground text-foreground font-medium text-sm sm:text-xs transition-all duration-200 shadow-sm"
           >
             <FileText className="w-3.5 h-3.5" />
             Resume / CV
-          </a>
+          </Link>
           <Link
             to="/about"
             className="flex items-center gap-1.5 px-3.5 py-2 font-hanken rounded-lg bg-neutral-800 dark:bg-foreground hover:bg-zinc-700 dark:hover:bg-foreground/90 text-white dark:text-background font-medium text-sm sm:text-xs transition-all duration-200 shadow-sm"

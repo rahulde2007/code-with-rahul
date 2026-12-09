@@ -65,6 +65,7 @@ const Navbar = () => {
     { href: '/experience', text: 'Work' },
     { href: '/blog', text: 'Blog' },
     { href: '/photos', text: 'Gallery' },
+    { href: '/resume', text: 'Resume' },
   ];
 
   return (
