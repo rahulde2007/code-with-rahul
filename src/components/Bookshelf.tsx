@@ -93,32 +93,6 @@ export const books: Book[] = [
     theme: 'dark'
   },
   {
-    slug: 'designing-data-intensive-applications',
-    title: 'Designing Data-Intensive Applications',
-    author: 'Martin Kleppmann',
-    coverUrl: '/books/designing-data-intensive-applications.jpg',
-    spineColor: '#fafaf9',
-    spineTextColor: '#111111',
-    progress: 'Read',
-    coverWidth: 185,
-    spineWidth: 32,
-    baseTilt: -0.35,
-    theme: 'light'
-  },
-  {
-    slug: 'the-pragmatic-programmer',
-    title: 'The Pragmatic Programmer',
-    author: 'Andy Hunt & Dave Thomas',
-    coverUrl: '/books/the-pragmatic-programmer.jpg',
-    spineColor: '#0b1a30',
-    spineTextColor: '#f3f4f6',
-    progress: 'Read',
-    coverWidth: 195,
-    spineWidth: 28,
-    baseTilt: 0.65,
-    theme: 'dark'
-  },
-  {
     slug: 'the-art-of-seduction',
     title: 'The Art of Seduction',
     author: 'Robert Greene',
@@ -272,6 +246,32 @@ export const books: Book[] = [
     coverWidth: 175,
     spineWidth: 26,
     baseTilt: 0.1,
+    theme: 'dark'
+  },
+  {
+    slug: 'designing-data-intensive-applications',
+    title: 'Designing Data-Intensive Applications',
+    author: 'Martin Kleppmann',
+    coverUrl: '/books/designing-data-intensive-applications.jpg',
+    spineColor: '#fafaf9',
+    spineTextColor: '#111111',
+    progress: 'Read',
+    coverWidth: 185,
+    spineWidth: 32,
+    baseTilt: -0.35,
+    theme: 'light'
+  },
+  {
+    slug: 'the-pragmatic-programmer',
+    title: 'The Pragmatic Programmer',
+    author: 'Andy Hunt & Dave Thomas',
+    coverUrl: '/books/the-pragmatic-programmer.jpg',
+    spineColor: '#0b1a30',
+    spineTextColor: '#f3f4f6',
+    progress: 'Read',
+    coverWidth: 195,
+    spineWidth: 28,
+    baseTilt: 0.65,
     theme: 'dark'
   }
 ];
