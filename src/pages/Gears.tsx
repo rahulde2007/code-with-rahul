@@ -1,5 +1,3 @@
-'use client';
-
 import { useEffect } from 'react';
 import {
   Laptop,
@@ -114,6 +112,7 @@ export default function Gears() {
                   <a
                     href={ext.url}
                     target="_blank"
+                    rel="noopener noreferrer"
                     className="text-muted-foreground hover:text-foreground transition font-supreme"
                   >
                     {ext.name}

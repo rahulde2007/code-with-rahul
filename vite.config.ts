@@ -5,7 +5,6 @@ import {
   getContributionCalendar,
   isSupportedContributionYear,
 } from './src/lib/githubContributions'
-import sponsorsHandler from './api/sponsors'
 import likesHandler from './api/likes'
 import subscribeHandler from './api/subscribe'
 import contactHandler from './api/contact'
@@ -85,7 +84,6 @@ export default defineConfig(({ mode }) => {
       { enforce: 'pre', ...mdx() },
       react(),
       githubContributionsApi(),
-      createApiPlugin('sponsors-api', '/api/sponsors', sponsorsHandler),
       createApiPlugin('likes-api', '/api/likes', likesHandler),
       createApiPlugin('subscribe-api', '/api/subscribe', subscribeHandler),
       createApiPlugin('contact-api', '/api/contact', contactHandler),

@@ -157,6 +157,15 @@ const BlogContent = () => {
     window.scrollTo(0, 0);
   }, [slug]);
 
+  useEffect(() => {
+    if (!activeImage) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveImage(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeImage]);
+
 
 
   if (!post) {
@@ -383,6 +392,8 @@ const BlogContent = () => {
         >
           {/* Close Button in Top Right */}
           <button
+            type="button"
+            aria-label="Close Preview"
             className="absolute top-6 right-6 p-2.5 rounded-lg border border-white/15 bg-black/50 text-neutral-300 hover:text-white transition duration-200 shadow-lg hover:scale-105"
             onClick={(e) => {
               e.stopPropagation();

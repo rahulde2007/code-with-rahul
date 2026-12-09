@@ -2,15 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Mail, Check, Radio, Instagram, Loader2, AlertCircle, X, ArrowRight } from 'lucide-react';
 import { getVisitorId } from '../../lib/visitor';
+import { isLocalhost } from '../../lib/utils';
 
 interface SubscribeProps {
   postTitle?: string;
-}
-
-function isLocalhost(): boolean {
-  if (typeof window === 'undefined') return false;
-  const host = window.location.hostname;
-  return host === 'localhost' || host === '127.0.0.1';
 }
 
 const Subscribe: React.FC<SubscribeProps> = ({

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { getVisitorId } from '../lib/visitor';
+import { isLocalhost } from '../lib/utils';
 
 export { getVisitorId };
 
@@ -7,12 +8,6 @@ export { getVisitorId };
 let cachedVisitorCount: number | null = null;
 let inFlightVisitPromise: Promise<number | null> | null = null;
 let hasRecordedInSession = false;
-
-function isLocalhost(): boolean {
-  if (typeof window === 'undefined') return false;
-  const host = window.location.hostname;
-  return host === 'localhost' || host === '127.0.0.1';
-}
 
 /**
  * Records site visit:

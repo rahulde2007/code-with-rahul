@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronRight, X } from 'lucide-react';
 import ScrollReveal from '../components/ui/ScrollReveal';
-import Sponsors from '../components/ui/Sponsors';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../components/ui/tooltip';
 import { SectionButton } from '../components/ui/SectionButton';
 import { cn } from '../lib/utils';
@@ -21,6 +20,15 @@ const Certificates = () => {
 
   const [expandedCertIndex, setExpandedCertIndex] = useState<number | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!previewImage) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPreviewImage(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [previewImage]);
 
   const toggleCertExpand = (idx: number) => {
     setExpandedCertIndex(expandedCertIndex === idx ? null : idx);
@@ -65,7 +73,7 @@ const Certificates = () => {
   ];
 
   return (
-    <div className="min-h-screen pt-20 md:pt-28 pb-6 bg-background">
+    <div className="min-h-screen pt-20 md:pt-28 pb-16 bg-background">
       <div className="max-w-[690px] mx-auto w-full px-6">
 
 
@@ -95,8 +103,17 @@ const Certificates = () => {
                     <ScrollReveal delay={index < 3 ? index * 0.05 : 0}>
                       <div className="flex flex-col py-2 sm:py-3 w-full transition-all duration-300">
                         <div
+                          role="button"
+                          tabIndex={0}
+                          aria-expanded={isExpanded}
                           className="flex flex-col gap-1 w-full group cursor-pointer select-none"
                           onClick={() => toggleCertExpand(index)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              toggleCertExpand(index);
+                            }
+                          }}
                         >
                           <div className="flex items-center justify-between w-full">
                             <div className="flex items-center gap-2">
@@ -240,7 +257,6 @@ const Certificates = () => {
           </div>
         </div>
       )}
-      <Sponsors />
     </div>
   );
 };

@@ -6,22 +6,10 @@ import ScrollReveal from '../components/ui/ScrollReveal';
 import { LinkPreview } from '../components/ui/LinkPreview';
 import CategorySelector from '../components/ui/CategorySelector';
 
-// Blog post descriptions for listing
-const blogDescriptions = {
-  'practical-ui-rules-for-better-interfaces': 'Small design decisions that make websites clearer, more accessible, and easier to use.',
-  'the-unspoken-reality-of-tier-3-colleges': "An honest, perspective on the challenges, misconceptions, and realities faced by students in Tier 3 engineering colleges, and how to build a successful career anyway.",
-  'chrome-keyboard-shortcuts': 'Discover the most useful Chrome keyboard shortcuts to browse faster, save time, and increase your daily productivity.',
-  'openweather-api-guide': 'Master OpenWeather API with production-ready patterns, advanced integrations, and enterprise-grade implementations.',
-  'essential-linux-commands': 'Learn the most essential Linux commands every beginner and intermediate user must know. This comprehensive guide explains each command in simple terms.',
-  'essential-tools-for-nextjs-and-react': 'A curated list of the best UI libraries, icons, animation tools, and utilities to supercharge your Next.js and React development workflow.',
-  'rag-ai-chatbot': 'Learn how to build a personalized AI chatbot that answers questions from your own data using RAG, LangChain, and local LLMs.',
-  'how-to-work-with-mcp-server': 'A deep dive into the MCP Server, how it connects AI models with external tools, and build your own MCP server.',
-};
-
 // Extract simplified blog post data for listing
 const blogPosts = Object.entries(blogPostsData).map(([slug, post]) => ({
   title: post.title.replace(/:.*$/, ''), // Remove everything after colon for cleaner titles
-  description: blogDescriptions[slug as keyof typeof blogDescriptions] || 'NextAuth.js is a complete open-source authentication solution for Next.js applications. It handles authentication, authorization, and session management',
+  description: post.description,
   date: post.date,
   image: post.image,
   category: [post.category], // Convert single category to array

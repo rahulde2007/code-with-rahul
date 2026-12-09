@@ -4,6 +4,7 @@ import useUIStore from '../../store/useUIStore';
 import useAppStore from '../../store/useAppStore';
 import ThemeSwitch from '../common/ThemeSwitch';
 import BrandLogo from './BrandLogo';
+import { playSound } from '../../lib/utils';
 
 const Navbar = () => {
   const location = useLocation();
@@ -12,12 +13,7 @@ const Navbar = () => {
 
   const isBlogContentPage = (location.pathname.startsWith('/blog/') && location.pathname !== '/blog') || location.pathname.startsWith('/thoughts/');
 
-  // Play click audio sound from public/Audio/
-  const playClickSound = () => {
-    const audio = new Audio('/Audio/link_sound.mp3');
-    audio.volume = 0.1; // Lower volume for a very soft and pleasant click
-    audio.play().catch((err) => console.log('Audio play blocked or failed:', err));
-  };
+  const playClickSound = () => playSound('/Audio/link_sound.mp3', 0.1);
 
   // Keyboard shortcut for command palette
   useEffect(() => {
@@ -107,6 +103,7 @@ const Navbar = () => {
               {/* Desktop Search Button */}
               <div className="hidden md:flex items-center">
                 <button
+                  type="button"
                   onClick={() => {
                     setCommandPaletteOpen(true);
                     playClickSound();
@@ -127,12 +124,14 @@ const Navbar = () => {
               {/* Mobile menu button (remains in the top navbar) */}
               <div className="md:hidden">
                 <button
+                  type="button"
                   onClick={() => {
                     toggleMobileMenu();
                     playClickSound();
                   }}
                   className="p-1.5 rounded-lg text-foreground hover:text-foreground/80 focus:outline-none transition-transform duration-300 ease-in-out"
                   aria-label="Toggle Menu"
+                  aria-expanded={isMobileMenuOpen}
                 >
                   <i
                     className={`fas ${isMobileMenuOpen ? 'fa-times' : 'fa-bars'} text-xl transition-transform duration-300 ease-in-out ${
@@ -179,6 +178,7 @@ const Navbar = () => {
       {!isBlogContentPage && (
         <div className="md:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1.5 bg-card/95 border border-border backdrop-blur-md rounded-xl shadow-2xl px-3 py-1.5 text-xs font-outfit select-none pointer-events-auto">
           <button
+            type="button"
             onClick={() => {
               setCommandPaletteOpen(true);
               playClickSound();

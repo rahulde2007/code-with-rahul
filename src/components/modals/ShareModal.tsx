@@ -103,6 +103,9 @@ const ShareModal = ({ isOpen, onClose, title, slug }: ShareModalProps) => {
       onClick={handleClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Share this blog"
         className={`relative w-full max-w-md rounded-2xl border border-border bg-popover/95 text-popover-foreground p-5 shadow-2xl transition-all duration-300 ${isAnimating
           ? 'scale-100 opacity-100 translate-y-0'
           : 'scale-95 opacity-0 translate-y-4'
@@ -120,6 +123,8 @@ const ShareModal = ({ isOpen, onClose, title, slug }: ShareModalProps) => {
             </p>
           </div>
           <button
+            type="button"
+            aria-label="Close share dialog"
             onClick={handleClose}
             className="text-muted-foreground hover:text-foreground font-hanken transition"
           >
@@ -140,6 +145,8 @@ const ShareModal = ({ isOpen, onClose, title, slug }: ShareModalProps) => {
               className="flex-1 bg-transparent text-sm text-foreground outline-none font-hanken"
             />
             <button
+              type="button"
+              aria-label="Copy link"
               onClick={copyToClipboard}
               className="p-2 rounded-md bg-accent hover:bg-muted transition text-foreground"
               title="Copy link"
@@ -161,6 +168,7 @@ const ShareModal = ({ isOpen, onClose, title, slug }: ShareModalProps) => {
           </p>
           <div className="flex gap-3">
             <button
+              type="button"
               onClick={shareOnTwitter}
               className="flex-1 flex items-center font-hanken justify-center gap-2 px-4 py-2 rounded-lg
               bg-card border border-border text-foreground hover:bg-accent transition"
@@ -169,6 +177,7 @@ const ShareModal = ({ isOpen, onClose, title, slug }: ShareModalProps) => {
               Twitter
             </button>
             <button
+              type="button"
               onClick={shareOnLinkedIn}
               className="flex-1 flex items-center font-hanken justify-center gap-2 px-4 py-2 rounded-lg
               bg-card border border-border text-foreground hover:bg-accent transition"

@@ -2,6 +2,7 @@
 
 export const chromeKeyboardShortcuts = {
   title: '10 Chrome Keyboard Shortcuts to Boost Your Productivity',
+  description: 'Discover the most useful Chrome keyboard shortcuts to browse faster, save time, and increase your daily productivity.',
   date: 'October 9, 2026',
   author: 'Rahul De',
   category: 'Productivity',
@@ -21,6 +22,7 @@ export const chromeKeyboardShortcuts = {
 export const essentialLinuxCommands = {
   title:
     'Essential Linux Commands: A Comprehensive Guide (50 Commands with Examples)',
+  description: 'Learn the most essential Linux commands every beginner and intermediate user must know. This comprehensive guide explains each command in simple terms.',
   date: 'October 19, 2026',
   author: 'Rahul De',
   category: 'Linux',
@@ -39,6 +41,7 @@ export const essentialLinuxCommands = {
 
 export const essentialToolsForNextJsAndReact = {
   title: 'Essential Tools & Components for Your Next.js/React Projects',
+  description: 'A curated list of the best UI libraries, icons, animation tools, and utilities to supercharge your Next.js and React development workflow.',
   date: 'September 19, 2026',
   author: 'Rahul De',
   category: 'Resources',
@@ -52,6 +55,7 @@ export const essentialToolsForNextJsAndReact = {
 
 export const howNextAuthWorks = {
   title: 'How NextAuth.js Works',
+  description: 'NextAuth.js is a complete open-source authentication solution for Next.js applications. It handles authentication, authorization, and session management',
   date: 'September 29, 2026',
   author: 'Rahul De',
   category: 'Web Development',
@@ -78,6 +82,7 @@ export const howToWorkWithMcpServer = {
 export const openweatherApiGuide = {
   title:
     'The Ultimate Guide to OpenWeather API: From Zero to Production in 2025',
+  description: 'Master OpenWeather API with production-ready patterns, advanced integrations, and enterprise-grade implementations.',
   date: 'October 29, 2026',
   author: 'Rahul De',
   category: 'API',
@@ -96,6 +101,7 @@ export const openweatherApiGuide = {
 
 export const ragAiChatbot = {
     title: 'Rag Base Chatbot Using Local Data',
+    description: 'Learn how to build a personalized AI chatbot that answers questions from your own data using RAG, LangChain, and local LLMs.',
     date: 'September 9, 2026',
     author: 'Rahul De',
     category: 'AI & Machine Learning',
@@ -108,6 +114,7 @@ export const ragAiChatbot = {
 
 export const theUnspokenRealityOfTier3Colleges = {
   title: "Average College Student life",
+  description: "An honest, perspective on the challenges, misconceptions, and realities faced by students in Tier 3 engineering colleges, and how to build a successful career anyway.",
   date: 'August 30, 2026',
   author: 'Rahul De',
   category: 'College Life',
@@ -127,7 +134,7 @@ export const theUnspokenRealityOfTier3Colleges = {
 
 export type BlogPost = {
   title: string;
-  description?: string;
+  description: string;
   date: string;
   author: string;
   category: string;
@@ -138,7 +145,7 @@ export type BlogPost = {
 
 export const practicalUiRulesForBetterInterfaces = {
   title: 'Practical UI Rules for Better Interfaces',
-  description: 'Practical principles that developers and designers can use to create interfaces that feel consistent, accessible, responsive, and intentional.',
+  description: 'Small design decisions that make websites clearer, more accessible, and easier to use.',
   date: 'August 10, 2026',
   author: 'Rahul De',
   category: 'UI/UX',
