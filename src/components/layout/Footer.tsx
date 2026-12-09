@@ -4,7 +4,9 @@ import {
   LinkedinIcon,
   XIcon,
   InstagramIcon,
+  ThreadsIcon,
 } from '../icons/SocialIcons';
+import { CONTACT_EMAIL } from '../../lib/contact';
 import { useVisitorCount } from '../../hooks/useVisitorCount';
 import { playSound } from '../../lib/utils';
 
@@ -43,28 +45,54 @@ const navigateLinks = [
   { name: 'Gallery', href: '/photos' },
   { name: 'Achievements', href: '/certificates' },
   { name: 'Contact', href: '/contact' },
+  { name: 'RSS Feed', href: '/feed.xml' },
 ];
 
 const socialLinks = [
   {
     label: 'X (Twitter)',
     href: 'https://x.com/rahulde_937',
-    icon: <XIcon size="18" className="fill-muted-foreground group-hover:fill-foreground transition-colors duration-300" />
+    icon: <XIcon size="18" className="fill-muted-foreground group-hover:fill-foreground transition-colors duration-300" />,
   },
   {
     label: 'LinkedIn',
     href: 'https://www.linkedin.com/in/rahul-de-dev2026?utm_source=share_via&utm_content=profile&utm_medium=member_android',
-    icon: <LinkedinIcon size="21" className="stroke-muted-foreground group-hover:stroke-foreground transition-colors duration-300" />
+    icon: <LinkedinIcon size="21" className="stroke-muted-foreground group-hover:stroke-foreground transition-colors duration-300" />,
   },
   {
     label: 'GitHub',
     href: 'https://github.com/rahulde2007/',
-    icon: <GithubIcon size="18" className="stroke-muted-foreground group-hover:stroke-foreground transition-all duration-300" />
+    icon: <GithubIcon size="18" className="stroke-muted-foreground group-hover:stroke-foreground transition-all duration-300" />,
   },
   {
     label: 'Instagram',
     href: 'https://www.instagram.com/rahulde_18/',
-    icon: <InstagramIcon size="18" className="stroke-muted-foreground group-hover:stroke-foreground transition-all duration-300" />
+    icon: <InstagramIcon size="18" className="stroke-muted-foreground group-hover:stroke-foreground transition-all duration-300" />,
+  },
+  {
+    label: 'Threads',
+    href: 'https://www.threads.com/@rahulde_18?xmt=AQG0A4Y5DGEYa7zWj0sHiOUGOKcP7UNyr28EMBpL6i-J42o',
+    icon: <ThreadsIcon size="18" className="fill-muted-foreground group-hover:fill-foreground transition-colors duration-300" />,
+  },
+  {
+    label: 'Email',
+    href: `mailto:${CONTACT_EMAIL}`,
+    icon: (
+      <svg
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="stroke-muted-foreground group-hover:stroke-foreground transition-colors duration-300"
+      >
+        <rect width="20" height="16" x="2" y="4" rx="2" />
+        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+      </svg>
+    ),
   },
 ];
 
@@ -86,16 +114,29 @@ const Footer = () => {
               Navigate
             </span>
             <div className="flex flex-wrap gap-x-6 gap-y-3 max-w-md font-outfit text-sm">
-              {navigateLinks.map((link) => (
-                <Link
-                  key={link.name}
-                  to={link.href}
-                  onClick={playClickSound}
-                  className="text-muted-foreground hover:text-foreground transition-colors duration-200"
-                >
-                  {link.name}
-                </Link>
-              ))}
+              {navigateLinks.map((link) =>
+                link.href.endsWith('.xml') ? (
+                  <a
+                    key={link.name}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={playClickSound}
+                    className="text-muted-foreground hover:text-foreground transition-colors duration-200"
+                  >
+                    {link.name}
+                  </a>
+                ) : (
+                  <Link
+                    key={link.name}
+                    to={link.href}
+                    onClick={playClickSound}
+                    className="text-muted-foreground hover:text-foreground transition-colors duration-200"
+                  >
+                    {link.name}
+                  </Link>
+                ),
+              )}
             </div>
 
             {/* Spotify Widget */}
@@ -127,24 +168,28 @@ const Footer = () => {
           </div>
 
           {/* Right: CONNECT */}
-          <div className="flex flex-col gap-4 text-left">
+          <div className="flex flex-col gap-4 text-left shrink-0">
             <span className="text-foreground text-xs font-bold uppercase tracking-wider font-outfit">
               Connect
             </span>
-            <div className="flex flex-wrap md:grid md:grid-cols-4 gap-2">
-              {socialLinks.map((link, i) => (
-                <a
-                  key={i}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={link.label}
-                  onClick={playClickSound}
-                  className="group w-10 h-10 border border-border bg-card hover:bg-accent rounded-lg flex items-center justify-center transition-all duration-300"
-                >
-                  {link.icon}
-                </a>
-              ))}
+            <div className="flex flex-wrap md:grid md:grid-cols-3 gap-2">
+              {socialLinks.map((link) => {
+                const isExternal = link.href.startsWith('http');
+                return (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    target={isExternal ? '_blank' : undefined}
+                    rel={isExternal ? 'noopener noreferrer' : undefined}
+                    aria-label={link.label}
+                    title={link.label}
+                    onClick={playClickSound}
+                    className="group w-10 h-10 border border-border bg-card hover:bg-accent rounded-lg flex items-center justify-center transition-all duration-300"
+                  >
+                    {link.icon}
+                  </a>
+                );
+              })}
             </div>
           </div>
         </div>
