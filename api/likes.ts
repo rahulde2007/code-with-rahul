@@ -1,27 +1,14 @@
 import {
+  type ApiRequest,
+  type ApiResponse,
+  SLUG_REGEX,
+  VISITOR_ID_REGEX,
   getAdminSupabase,
   getClientIp,
   isRateLimited,
   parseRequestBody,
   parseRequestQuery,
 } from './_utils.js';
-
-interface ApiRequest {
-  method?: string;
-  url?: string;
-  headers?: Record<string, string | string[] | undefined>;
-  query?: Record<string, string | string[] | undefined>;
-  body?: any;
-}
-
-interface ApiResponse {
-  status(code: number): ApiResponse;
-  setHeader(name: string, value: string): void;
-  json(body: unknown): void;
-}
-
-const SLUG_REGEX = /^[a-zA-Z0-9_-]{1,200}$/;
-const VISITOR_ID_REGEX = /^[a-zA-Z0-9_-]{8,64}$/;
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   res.setHeader('Cache-Control', 'no-store');
@@ -94,7 +81,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       });
     } catch (error: any) {
       console.error('Unexpected error in GET /api/likes:', error?.message || error);
-      return res.status(500).json({ error: error?.message || 'Internal server error.' });
+      return res.status(500).json({ error: 'Internal server error.' });
     }
   }
 
@@ -102,10 +89,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method === 'POST') {
     try {
       const body = await parseRequestBody(req);
-      const rawSlug = body.slug ?? (req as any).body?.slug;
+      const rawSlug = body.slug;
       const slug = typeof rawSlug === 'string' ? rawSlug.trim() : '';
 
-      const rawVisitorId = body.visitorId ?? (req as any).body?.visitorId;
+      const rawVisitorId = body.visitorId;
       const visitorId = typeof rawVisitorId === 'string' ? rawVisitorId.trim() : '';
 
       if (!slug || !SLUG_REGEX.test(slug)) {
@@ -146,7 +133,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         }
 
         console.error('Error inserting into post_like_visitors in POST /api/likes:', insertError);
-        return res.status(500).json({ error: insertError.message || 'Failed to record like.' });
+        return res.status(500).json({ error: 'Failed to record like.' });
       }
 
       // New visitor like recorded! Increment post_likes.like_count
@@ -158,7 +145,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
       if (fetchError && fetchError.code !== 'PGRST116') {
         console.error('Error reading post_likes in POST /api/likes:', fetchError);
-        return res.status(500).json({ error: fetchError.message || 'Failed to read like count.' });
+        return res.status(500).json({ error: 'Failed to read like count.' });
       }
 
       const currentCount = typeof existingLike?.like_count === 'number'
@@ -178,7 +165,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
       if (updateError) {
         console.error('Error updating post_likes in POST /api/likes:', updateError);
-        return res.status(500).json({ error: updateError.message || 'Failed to update like count.' });
+        return res.status(500).json({ error: 'Failed to update like count.' });
       }
 
       const finalCount = updatedLike?.like_count ?? nextCount;
@@ -190,7 +177,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       });
     } catch (error: any) {
       console.error('Unexpected error in POST /api/likes:', error?.message || error);
-      return res.status(500).json({ error: error?.message || 'Internal server error.' });
+      return res.status(500).json({ error: 'Internal server error.' });
     }
   }
 

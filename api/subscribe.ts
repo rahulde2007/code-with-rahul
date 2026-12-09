@@ -1,29 +1,14 @@
 import {
+  type ApiRequest,
+  type ApiResponse,
+  EMAIL_REGEX,
+  VISITOR_ID_REGEX,
   getAdminSupabase,
   getClientIp,
   isRateLimited,
   parseRequestBody,
   parseRequestQuery,
 } from './_utils.js';
-
-interface ApiRequest {
-  method?: string;
-  url?: string;
-  headers?: Record<string, string | string[] | undefined>;
-  query?: Record<string, string | string[] | undefined>;
-  body?: any;
-}
-
-interface ApiResponse {
-  status(code: number): ApiResponse;
-  setHeader(name: string, value: string): void;
-  json(body: unknown): void;
-}
-
-// RFC 5322 compliant regex check for practical email formats
-const EMAIL_REGEX =
-  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
-const VISITOR_ID_REGEX = /^[a-zA-Z0-9_-]{8,64}$/;
 
 function maskEmail(email: string): string {
   const parts = email.split('@');
@@ -94,7 +79,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       });
     } catch (err: any) {
       console.error('Unexpected error in GET /api/subscribe:', err?.message || err);
-      return res.status(500).json({ error: err?.message || 'Internal server error.' });
+      return res.status(500).json({ error: 'Internal server error.' });
     }
   }
 
@@ -115,7 +100,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       const emailRaw = typeof body?.email === 'string' ? body.email.trim() : '';
       const email = emailRaw.toLowerCase();
 
-      const rawVisitorId = body?.visitorId ?? (req as any).body?.visitorId;
+      const rawVisitorId = body?.visitorId;
       const visitorId = typeof rawVisitorId === 'string' ? rawVisitorId.trim() : '';
 
       if (!email || email.length > 254 || !EMAIL_REGEX.test(email)) {

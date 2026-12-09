@@ -1,24 +1,12 @@
 import {
+  type ApiRequest,
+  type ApiResponse,
   getAdminSupabase,
   getClientIp,
   isRateLimited,
   parseRequestBody,
   parseRequestQuery,
 } from './_utils.js';
-
-interface ApiRequest {
-  method?: string;
-  url?: string;
-  headers?: Record<string, string | string[] | undefined>;
-  query?: Record<string, string | string[] | undefined>;
-  body?: any;
-}
-
-interface ApiResponse {
-  status(code: number): ApiResponse;
-  setHeader(name: string, value: string): void;
-  json(body: unknown): void;
-}
 
 const PHOTO_ID_REGEX = /^[a-zA-Z0-9_-]{1,100}$/;
 const VISITOR_ID_REGEX = /^[a-zA-Z0-9_-]{6,128}$/;
@@ -79,7 +67,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
         if (likeResult.error) {
           console.error('Error fetching single photo likes:', likeResult.error.message || likeResult.error);
-          return res.status(500).json({ error: likeResult.error.message || 'Failed to fetch photo likes.' });
+          return res.status(500).json({ error: 'Failed to fetch photo likes.' });
         }
 
         const count =
@@ -95,7 +83,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         });
       } catch (err: any) {
         console.error('Unexpected error in single GET /api/photo-likes:', err?.message || err);
-        return res.status(500).json({ error: err?.message || 'Internal server error.' });
+        return res.status(500).json({ error: 'Internal server error.' });
       }
     }
 
@@ -108,7 +96,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         const ids = photoIdsParam
           .split(',')
           .map((id) => id.trim())
-          .filter((id) => PHOTO_ID_REGEX.test(id));
+          .filter((id) => PHOTO_ID_REGEX.test(id))
+          .slice(0, 100);
         if (ids.length > 0) {
           requestedIds.push(...ids);
           photoQuery = photoQuery.in('photo_id', ids);
@@ -134,7 +123,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
       if (likesResult.error) {
         console.error('Error fetching batch photo likes:', likesResult.error.message || likesResult.error);
-        return res.status(500).json({ error: likesResult.error.message || 'Failed to fetch photo likes.' });
+        return res.status(500).json({ error: 'Failed to fetch photo likes.' });
       }
 
       const counts: Record<string, number> = {};
@@ -188,7 +177,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       });
     } catch (err: any) {
       console.error('Unexpected error in batch GET /api/photo-likes:', err?.message || err);
-      return res.status(500).json({ error: err?.message || 'Internal server error.' });
+      return res.status(500).json({ error: 'Internal server error.' });
     }
   }
 
@@ -219,6 +208,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (!VISITOR_ID_REGEX.test(visitorId)) {
       return res.status(400).json({ error: 'Invalid visitorId format.' });
     }
+    if (action !== 'like' && action !== 'unlike') {
+      return res.status(400).json({ error: 'Invalid action.' });
+    }
 
     // Optional unlike handling: isolated strictly to this photoId
     if (action === 'unlike') {
@@ -231,7 +223,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
         if (deleteError) {
           console.error('Error deleting from photo_like_visitors:', deleteError.message || deleteError);
-          return res.status(500).json({ error: deleteError.message || 'Failed to unlike photo.' });
+          return res.status(500).json({ error: 'Failed to unlike photo.' });
         }
 
         const { data: currentData, error: fetchError } = await supabase
@@ -242,7 +234,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
         if (fetchError) {
           console.error('Error fetching current like count during unlike:', fetchError.message || fetchError);
-          return res.status(500).json({ error: fetchError.message || 'Failed to fetch like count.' });
+          return res.status(500).json({ error: 'Failed to fetch like count.' });
         }
 
         const currentCount =
@@ -263,7 +255,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
         if (updateError) {
           console.error('Error updating photo_likes during unlike:', updateError.message || updateError);
-          return res.status(500).json({ error: updateError.message || 'Failed to update like count.' });
+          return res.status(500).json({ error: 'Failed to update like count.' });
         }
 
         const finalCount =
@@ -280,7 +272,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         });
       } catch (err: any) {
         console.error('Unexpected error in unlike POST /api/photo-likes:', err?.message || err);
-        return res.status(500).json({ error: err?.message || 'Internal server error.' });
+        return res.status(500).json({ error: 'Internal server error.' });
       }
     }
 
@@ -307,7 +299,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
           if (fetchError) {
             console.error('Error fetching like count for duplicate visitor:', fetchError.message || fetchError);
-            return res.status(500).json({ error: fetchError.message || 'Failed to fetch like count.' });
+            return res.status(500).json({ error: 'Failed to fetch like count.' });
           }
 
           const count =
@@ -325,7 +317,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         }
 
         console.error('Error inserting into photo_like_visitors:', insertError.message || insertError);
-        return res.status(500).json({ error: insertError.message || 'Failed to record photo like.' });
+        return res.status(500).json({ error: 'Failed to record photo like.' });
       }
 
       // 2. Insert succeeded -> New unique like! Increment photo_likes.like_count +1
@@ -337,7 +329,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
       if (fetchError) {
         console.error('Error fetching current like count before increment:', fetchError.message || fetchError);
-        return res.status(500).json({ error: fetchError.message || 'Failed to fetch like count.' });
+        return res.status(500).json({ error: 'Failed to fetch like count.' });
       }
 
       const currentCount =
@@ -358,7 +350,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
       if (updateError) {
         console.error('Error updating photo_likes count:', updateError.message || updateError);
-        return res.status(500).json({ error: updateError.message || 'Failed to update like count.' });
+        return res.status(500).json({ error: 'Failed to update like count.' });
       }
 
       const finalCount =
@@ -375,7 +367,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       });
     } catch (err: any) {
       console.error('Unexpected error in POST /api/photo-likes:', err?.message || err);
-      return res.status(500).json({ error: err?.message || 'Internal server error.' });
+      return res.status(500).json({ error: 'Internal server error.' });
     }
   }
 

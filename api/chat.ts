@@ -1,21 +1,16 @@
-import { getClientIp, isRateLimited, parseRequestBody } from './_utils.js';
+import {
+  type ApiRequest,
+  type ApiResponse,
+  getClientIp,
+  isLocalhostRequest,
+  isRateLimited,
+  parseRequestBody,
+} from './_utils.js';
 import { OWNER_KNOWLEDGE } from './chat-knowledge.js';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
-}
-
-interface ApiRequest {
-  method?: string;
-  headers?: Record<string, string | string[] | undefined>;
-  body?: any;
-}
-
-interface ApiResponse {
-  status(code: number): ApiResponse;
-  setHeader(name: string, value: string): void;
-  json(body: unknown): void;
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
@@ -66,15 +61,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   const messages = validatedMessages.slice(-12);
 
-  const hostHeader = req.headers?.host;
-  const host = Array.isArray(hostHeader) ? hostHeader[0] ?? '' : hostHeader ?? '';
-  if (host.includes('localhost') || host.includes('127.0.0.1')) {
+  if (isLocalhostRequest(req)) {
     return res.status(200).json({ reply: 'Chat works on the live site.' });
   }
 
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
-    console.error('GROQ_API_KEY');
+    console.error('GROQ_API_KEY is missing.');
     return res.status(500).json({ error: 'Chat is not configured yet.' });
   }
 
@@ -82,6 +75,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   try {
     response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
+      signal: AbortSignal.timeout(15000),
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',

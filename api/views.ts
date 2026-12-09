@@ -1,31 +1,25 @@
 import {
+  type ApiRequest,
+  type ApiResponse,
+  SLUG_REGEX,
+  VISITOR_ID_REGEX,
   getAdminSupabase,
+  getClientIp,
+  isRateLimited,
   parseRequestBody,
   parseRequestQuery,
 } from './_utils.js';
-
-interface ApiRequest {
-  method?: string;
-  url?: string;
-  headers?: Record<string, string | string[] | undefined>;
-  query?: Record<string, string | string[] | undefined>;
-  body?: any;
-}
-
-interface ApiResponse {
-  status(code: number): ApiResponse;
-  setHeader(name: string, value: string): void;
-  json(body: unknown): void;
-}
-
-const SLUG_REGEX = /^[a-zA-Z0-9_-]{1,200}$/;
-const VISITOR_ID_REGEX = /^[a-zA-Z0-9_-]{8,64}$/;
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   res.setHeader('Cache-Control', 'no-store');
 
   if (req.method === 'OPTIONS') {
     return res.status(204).json({});
+  }
+
+  const ip = getClientIp(req);
+  if (isRateLimited(`views:${ip}`, 120, 60 * 1000)) {
+    return res.status(429).json({ error: 'Too many requests. Please try again later.' });
   }
 
   let supabase;
@@ -55,7 +49,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
         if (error) {
           console.error('Error fetching view count in GET /api/views:', error.message || error);
-          return res.status(500).json({ error: error.message || 'Failed to fetch view count.' });
+          return res.status(500).json({ error: 'Failed to fetch view count.' });
         }
 
         const viewCount =
@@ -66,7 +60,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         return res.status(200).json({ viewCount, slug });
       } catch (err: any) {
         console.error('Unexpected error in GET /api/views:', err?.message || err);
-        return res.status(500).json({ error: err?.message || 'Internal server error.' });
+        return res.status(500).json({ error: 'Internal server error.' });
       }
     } else {
       // Return all blog views for listing page
@@ -77,7 +71,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
         if (error) {
           console.error('Error fetching all views in GET /api/views:', error.message || error);
-          return res.status(500).json({ error: error.message || 'Failed to fetch all views.' });
+          return res.status(500).json({ error: 'Failed to fetch all views.' });
         }
 
         const views: Record<string, number> = {};
@@ -95,7 +89,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         return res.status(200).json({ views });
       } catch (err: any) {
         console.error('Unexpected error in GET /api/views:', err?.message || err);
-        return res.status(500).json({ error: err?.message || 'Internal server error.' });
+        return res.status(500).json({ error: 'Internal server error.' });
       }
     }
   }
@@ -104,10 +98,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method === 'POST') {
     try {
       const body = await parseRequestBody(req);
-      const rawSlug = body.slug ?? (req as any).body?.slug;
+      const rawSlug = body.slug;
       const slug = typeof rawSlug === 'string' ? rawSlug.trim() : '';
 
-      const rawVisitorId = body.visitorId ?? (req as any).body?.visitorId;
+      const rawVisitorId = body.visitorId;
       const visitorId = typeof rawVisitorId === 'string' ? rawVisitorId.trim() : '';
 
       if (!slug || !SLUG_REGEX.test(slug)) {
@@ -147,7 +141,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
       if (fetchError && fetchError.code !== 'PGRST116') {
         console.error('Error querying blog_views in POST /api/views:', fetchError.message || fetchError);
-        return res.status(500).json({ error: fetchError.message || 'Failed to read blog views.' });
+        return res.status(500).json({ error: 'Failed to read blog views.' });
       }
 
       const currentCount =
@@ -174,15 +168,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
       if (upsertError) {
         console.error('Error upserting blog_views in POST /api/views:', upsertError.message || upsertError);
-        return res.status(500).json({ error: upsertError.message || 'Failed to update view count.' });
+        return res.status(500).json({ error: 'Failed to update view count.' });
       }
 
       return res.status(200).json({ viewCount: nextCount, slug });
     } catch (err: any) {
       console.error('Unexpected error in POST /api/views:', err?.message || err);
-      return res.status(500).json({ error: err?.message || 'Internal server error.' });
+      return res.status(500).json({ error: 'Internal server error.' });
     }
   }
 
+  res.setHeader('Allow', 'GET, POST, OPTIONS');
   return res.status(405).json({ error: 'Method Not Allowed' });
 }
