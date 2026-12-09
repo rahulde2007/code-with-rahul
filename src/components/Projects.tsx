@@ -43,7 +43,7 @@ const Projects = () => {
                     </span>
                   )}
                 </div>
-                <p className="text-muted-foreground leading-relaxed text-[0.95rem] font-hanken">
+                <p className="text-muted-foreground leading-relaxed text-base font-hanken">
                   {project.description}
                 </p>
               </Link>
@@ -52,7 +52,7 @@ const Projects = () => {
         </div>
 
         <div className="text-center mt-12">
-          <SectionButton to="/projects" text="Show all projects" icon={null} />
+          <SectionButton to="/projects" text="Show all projects" icon={null} className="text-base sm:text-sm py-2 sm:py-1.5" />
         </div>
       </div>
     </section>

@@ -170,7 +170,7 @@ const Hero = () => {
 
         <div className="mt-6 px-1 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-bricolage font-extrabold md:text-3xl tracking-tight text-foreground flex items-center gap-2">
+            <h2 className="text-[28px] sm:text-3xl md:text-3xl font-bricolage font-extrabold tracking-tight text-foreground flex items-center gap-2">
               <span>Rahul De</span>
               <Tooltip>
                 <TooltipTrigger>
@@ -187,7 +187,7 @@ const Hero = () => {
                 </TooltipContent>
               </Tooltip>
             </h2>
-            <p className="mt-1.5 font-hanken text-[14px] leading-[20px] tracking-normal text-muted-foreground">
+            <p className="mt-1.5 font-hanken text-[16px] sm:text-[15px] md:text-[16px] leading-[22px] md:leading-[20px] tracking-normal text-muted-foreground">
               engineer • developer • builder
             </p>
           </div>
@@ -264,8 +264,8 @@ const Hero = () => {
           <h3 className="font-bold font-bricolage text-foreground text-base sm:text-lg mb-3">
             I build from scratch.
           </h3>
-          <p className="text-muted-foreground leading-relaxed text-base font-hanken font-regular">
-            I am a <strong className="text-foreground font-hanken font-medium">First-Year CSE Student</strong> at Future Institute of Engineering and Management (MAKAUT), Kolkata, dedicated to building strong fundamentals with{' '}
+          <p className="text-[15.5px] text-muted-foreground leading-relaxed font-hanken">
+            I am a <strong className="text-foreground font-hanken font-semibold">First-Year CSE Student</strong> at Future Institute of Engineering and Management (MAKAUT), Kolkata, dedicated to building strong fundamentals with{' '}
             <a
               href="https://en.cppreference.com/w/c/language.html"
               target="_blank"
@@ -345,14 +345,14 @@ const Hero = () => {
             href="/assets/RAHUL%20DE%20RESUME.pdf"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 px-3.5 py-2 font-hanken rounded-lg border border-input bg-background hover:bg-accent hover:text-accent-foreground text-foreground font-medium text-xs transition-all duration-200 shadow-sm"
+            className="flex items-center gap-1.5 px-3.5 py-2 font-hanken rounded-lg border border-input bg-background hover:bg-accent hover:text-accent-foreground text-foreground font-medium text-sm sm:text-xs transition-all duration-200 shadow-sm"
           >
             <FileText className="w-3.5 h-3.5" />
             Resume / CV
           </a>
           <Link
             to="/about"
-            className="flex items-center gap-1.5 px-3.5 py-2 font-hanken rounded-lg bg-neutral-800 dark:bg-foreground hover:bg-zinc-700 dark:hover:bg-foreground/90 text-white dark:text-background font-medium text-xs transition-all duration-200 shadow-sm"
+            className="flex items-center gap-1.5 px-3.5 py-2 font-hanken rounded-lg bg-neutral-800 dark:bg-foreground hover:bg-zinc-700 dark:hover:bg-foreground/90 text-white dark:text-background font-medium text-sm sm:text-xs transition-all duration-200 shadow-sm"
           >
             <UserRound className="w-4 h-4" aria-hidden="true" />
             About Me
