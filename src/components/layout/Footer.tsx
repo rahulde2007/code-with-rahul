@@ -6,6 +6,7 @@ import {
   InstagramIcon,
   ThreadsIcon,
 } from '../icons/SocialIcons';
+import { CONTACT_EMAIL } from '../../lib/contact';
 import { useVisitorCount } from '../../hooks/useVisitorCount';
 import { playSound } from '../../lib/utils';
 
@@ -75,7 +76,7 @@ const socialLinks = [
   },
   {
     label: 'Email',
-    href: '/contact',
+    href: `mailto:${CONTACT_EMAIL}`,
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -173,32 +174,17 @@ const Footer = () => {
             </span>
             <div className="flex flex-wrap md:grid md:grid-cols-3 gap-2">
               {socialLinks.map((link) => {
-                const className =
-                  'group w-10 h-10 border border-border bg-card hover:bg-accent rounded-lg flex items-center justify-center transition-all duration-300';
-                if (link.href.startsWith('/')) {
-                  return (
-                    <Link
-                      key={link.label}
-                      to={link.href}
-                      aria-label={link.label}
-                      title={link.label}
-                      onClick={playClickSound}
-                      className={className}
-                    >
-                      {link.icon}
-                    </Link>
-                  );
-                }
+                const isExternal = link.href.startsWith('http');
                 return (
                   <a
                     key={link.label}
                     href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    target={isExternal ? '_blank' : undefined}
+                    rel={isExternal ? 'noopener noreferrer' : undefined}
                     aria-label={link.label}
                     title={link.label}
                     onClick={playClickSound}
-                    className={className}
+                    className="group w-10 h-10 border border-border bg-card hover:bg-accent rounded-lg flex items-center justify-center transition-all duration-300"
                   >
                     {link.icon}
                   </a>
