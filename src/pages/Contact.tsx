@@ -1,6 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Send } from 'lucide-react';
-import { SectionButton } from '../components/ui/SectionButton';
 import ScrollReveal from '../components/ui/ScrollReveal';
 import { CONTACT_EMAIL, ContactSubmissionError, sendContactMessage } from '../lib/contact';
 
@@ -8,6 +6,7 @@ const Contact = () => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
+    subject: '',
     message: '',
     _gotcha: '',
   });
@@ -33,7 +32,7 @@ const Contact = () => {
     try {
       await sendContactMessage(formData);
       setStatus('Message sent successfully!');
-      setFormData({ name: '', email: '', message: '', _gotcha: '' });
+      setFormData({ name: '', email: '', subject: '', message: '', _gotcha: '' });
       setSent(true);
     } catch (error) {
       console.error('Contact form submission failed:', error);
@@ -58,165 +57,161 @@ const Contact = () => {
   };
 
   return (
-    <div className="pt-20 md:pt-28 min-h-screen bg-background text-foreground">
-      {/* Header */}
-      <div className="pb-6 mb-4">
-        <ScrollReveal>
-          <div className="max-w-[690px] mx-auto w-full px-6 text-center">
-            <h1 className="text-4xl md:text-4xl font-bold mb-6 font-bricolage">
-              <span className="text-foreground font-bricolage">
-                Let's Work Together
-              </span>
-            </h1>
-            <p className="text-muted-foreground max-w-2xl mx-auto font-medium text-sm">
-              Have an interesting idea or a project in mind ! Drop a message and let's build something extraordinary together.
-            </p>
+    <div className="bg-background text-foreground pt-20 md:pt-28 pb-12 md:pb-16">
+      <div className="max-w-[480px] mx-auto w-full px-6">
+        {/* Header Section (Placed above the form) */}
+        <ScrollReveal className="mb-8">
+          <div className="flex items-center gap-2 text-foreground font-semibold text-sm sm:text-base">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 256 256"
+              className="w-4 h-4 fill-current text-foreground shrink-0"
+              aria-hidden="true"
+            >
+              <path d="M144.27,45.93a8,8,0,0,1,9.8-5.66,86.22,86.22,0,0,1,61.66,61.66,8,8,0,0,1-5.66,9.8A8.23,8.23,0,0,1,208,112a8,8,0,0,1-7.73-5.93,70.35,70.35,0,0,0-50.33-50.34A8,8,0,0,1,144.27,45.93Zm-2.33,41.8c13.79,3.68,22.65,12.55,26.33,26.34A8,8,0,0,0,176,120a8.23,8.23,0,0,0,2.07-.27,8,8,0,0,0,5.66-9.8c-5.12-19.16-18.5-32.54-37.66-37.66a8,8,0,1,0-4.13,15.46Zm72.43,78.73-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L126.87,168c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L89.54,41.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,24,88c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,214.37,166.46Z" />
+            </svg>
+            <span>Contact</span>
           </div>
+
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground mt-4 mb-3 font-hanken">
+            Get in touch
+          </h1>
+
+          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed font-hanken">
+            Have an interesting idea or a project in mind! Drop a message and let's build something extraordinary together.
+          </p>
+        </ScrollReveal>
+
+        {/* Centered Contact Form */}
+        <ScrollReveal delay={0.1}>
+          <form onSubmit={handleSubmit} className="space-y-4 w-full">
+            {/* Honeypot field for automated spam bots — hidden from human users */}
+            <div className="hidden" aria-hidden="true" style={{ display: 'none' }}>
+              <label htmlFor="contact_hp_gotcha">Leave this field empty</label>
+              <input
+                type="text"
+                id="contact_hp_gotcha"
+                name="_gotcha"
+                value={formData._gotcha}
+                onChange={handleChange}
+                tabIndex={-1}
+                autoComplete="off"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="name"
+                className="block text-sm font-medium text-foreground mb-2 font-hanken"
+              >
+                Name
+              </label>
+              <input
+                type="text"
+                id="name"
+                name="name"
+                value={formData.name}
+                onChange={handleChange}
+                required
+                maxLength={100}
+                autoComplete="name"
+                placeholder="Your name"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-neutral-100 dark:bg-[#1f1f1f] border border-neutral-200 dark:border-neutral-800 text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:focus:ring-neutral-600 transition-colors text-sm font-hanken shadow-inner"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="email"
+                className="block text-sm font-medium text-foreground mb-2 font-hanken"
+              >
+                Email
+              </label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                required
+                maxLength={254}
+                autoComplete="email"
+                placeholder="your.email@example.com"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-neutral-100 dark:bg-[#1f1f1f] border border-neutral-200 dark:border-neutral-800 text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:focus:ring-neutral-600 transition-colors text-sm font-hanken shadow-inner"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="subject"
+                className="block text-sm font-medium text-foreground mb-2 font-hanken"
+              >
+                Subject
+              </label>
+              <input
+                type="text"
+                id="subject"
+                name="subject"
+                value={formData.subject}
+                onChange={handleChange}
+                required
+                maxLength={150}
+                placeholder="Project Discussion"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-neutral-100 dark:bg-[#1f1f1f] border border-neutral-200 dark:border-neutral-800 text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:focus:ring-neutral-600 transition-colors text-sm font-hanken shadow-inner"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="message"
+                className="block text-sm font-medium text-foreground mb-2 font-hanken"
+              >
+                Message
+              </label>
+              <textarea
+                id="message"
+                name="message"
+                value={formData.message}
+                onChange={handleChange}
+                required
+                maxLength={2000}
+                rows={4}
+                placeholder="Your message"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-neutral-100 dark:bg-[#1f1f1f] border border-neutral-200 dark:border-neutral-800 text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:focus:ring-neutral-600 transition-colors text-sm font-hanken resize-y shadow-inner"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full mt-3 py-3 px-4 rounded-lg bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 font-semibold text-sm transition-colors duration-200 shadow-sm cursor-pointer disabled:opacity-70 flex items-center justify-center font-hanken"
+            >
+              {loading ? 'Submitting...' : sent ? 'Submitted!' : 'Submit'}
+            </button>
+
+            {status && (
+              <p
+                role={sent ? 'status' : 'alert'}
+                className={`mt-3 text-sm text-center font-hanken ${
+                  sent ? 'text-emerald-500' : 'text-rose-500'
+                }`}
+              >
+                {status}
+              </p>
+            )}
+
+            <p className="mt-5 text-center text-sm text-muted-foreground font-hanken">
+              Prefer email?{' '}
+              <a
+                href={`mailto:${CONTACT_EMAIL}`}
+                className="text-foreground underline underline-offset-4 hover:opacity-80"
+              >
+                {CONTACT_EMAIL}
+              </a>
+            </p>
+          </form>
         </ScrollReveal>
       </div>
-
-      {/* Contact Content */}
-      <section className="pb-16">
-        <div className="max-w-[690px] mx-auto w-full px-6">
-          {/* Contact Form */}
-          <ScrollReveal delay={0.2}>
-            <div className="border-border bg-card border backdrop-blur-sm rounded-2xl p-8 shadow-lg">
-              <h2 className="text-3xl font-bold font-bricolage text-foreground mb-6 text-center">
-                Send Message
-              </h2>
-
-              <form onSubmit={handleSubmit} className="space-y-6">
-                {/* Honeypot field for automated spam bots — hidden from human users */}
-                <div className="hidden" aria-hidden="true" style={{ display: 'none' }}>
-                  <label htmlFor="contact_hp_gotcha">Leave this field empty</label>
-                  <input
-                    type="text"
-                    id="contact_hp_gotcha"
-                    name="_gotcha"
-                    value={formData._gotcha}
-                    onChange={handleChange}
-                    tabIndex={-1}
-                    autoComplete="off"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="name"
-                    className="block text-sm font-medium font-poppins text-muted-foreground mb-2"
-                  >
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleChange}
-                    required
-                    maxLength={100}
-                    autoComplete="name"
-                    className="w-full px-4 py-3 border-input bg-card border rounded-lg text-foreground font-poppins placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-foreground/30 focus:border-foreground/30 transition-colors"
-                    placeholder="Your Name"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="email"
-                    className="block text-sm font-medium font-poppins text-muted-foreground mb-2"
-                  >
-                    Email Address
-                  </label>
-                  <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    required
-                    maxLength={254}
-                    autoComplete="email"
-                    className="w-full px-4 py-3 border-input bg-card border rounded-lg text-foreground font-poppins placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-foreground/30 focus:border-foreground/30 transition-colors"
-                    placeholder="your.email@example.com"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="message"
-                    className="block text-sm font-medium font-poppins text-muted-foreground mb-2"
-                  >
-                    Message
-                  </label>
-                  <textarea
-                    id="message"
-                    name="message"
-                    value={formData.message}
-                    onChange={handleChange}
-                    required
-                    maxLength={2000}
-                    rows={5}
-                    className="w-full px-4 py-3 font-poppins border-input bg-card border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-foreground/30 focus:border-foreground/30 transition-colors resize-none"
-                    placeholder="Tell me about your project..."
-                  />
-                </div>
-
-                <div className="flex justify-center">
-                  <SectionButton
-                    type="submit"
-                    disabled={loading || sent}
-                    className=""
-                    text={loading ? 'Sending...' : sent ? 'Message Sent' : 'Send Message'}
-                    icon={loading ? (
-                      <svg
-                        className="animate-spin h-5 w-5 text-foreground"
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        ></circle>
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8v4l3.5-3.5L12 0v4a8 8 0 00-8 8h4z"
-                        ></path>
-                      </svg>
-                    ) : sent ? null : <Send className="w-5 h-5" />}
-                  />
-                </div>
-              </form>
-
-              {/* Status Message */}
-              {status && (
-                <p
-                  role={sent ? 'status' : 'alert'}
-                  className={`mt-4 text-center text-sm ${sent ? 'text-muted-foreground' : 'text-destructive'}`}
-                >
-                  {status}
-                </p>
-              )}
-
-              <p className="mt-5 text-center text-sm text-muted-foreground">
-                Prefer email?{' '}
-                <a
-                  href={`mailto:${CONTACT_EMAIL}`}
-                  className="text-foreground underline underline-offset-4 hover:opacity-80"
-                >
-                  {CONTACT_EMAIL}
-                </a>
-              </p>
-            </div>
-          </ScrollReveal>
-        </div>
-      </section>
     </div>
   );
 };
