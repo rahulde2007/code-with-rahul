@@ -6,6 +6,7 @@ import {
   InstagramIcon,
 } from '../icons/SocialIcons';
 import { useVisitorCount } from '../../hooks/useVisitorCount';
+import { playSound } from '../../lib/utils';
 
 // Helper to get ordinal suffix (st, nd, rd, th)
 export const getOrdinalSuffix = (n: number): string => {
@@ -46,18 +47,22 @@ const navigateLinks = [
 
 const socialLinks = [
   {
+    label: 'X (Twitter)',
     href: 'https://x.com/rahulde_937',
     icon: <XIcon size="18" className="fill-muted-foreground group-hover:fill-foreground transition-colors duration-300" />
   },
   {
+    label: 'LinkedIn',
     href: 'https://www.linkedin.com/in/rahul-de-dev2026?utm_source=share_via&utm_content=profile&utm_medium=member_android',
     icon: <LinkedinIcon size="21" className="stroke-muted-foreground group-hover:stroke-foreground transition-colors duration-300" />
   },
   {
+    label: 'GitHub',
     href: 'https://github.com/rahulde2007/',
     icon: <GithubIcon size="18" className="stroke-muted-foreground group-hover:stroke-foreground transition-all duration-300" />
   },
   {
+    label: 'Instagram',
     href: 'https://www.instagram.com/rahulde_18/',
     icon: <InstagramIcon size="18" className="stroke-muted-foreground group-hover:stroke-foreground transition-all duration-300" />
   },
@@ -66,12 +71,7 @@ const socialLinks = [
 const Footer = () => {
   const { visitorCount } = useVisitorCount();
 
-  // Play click audio sound from public/Audio/
-  const playClickSound = () => {
-    const audio = new Audio('/Audio/link_sound.mp3');
-    audio.volume = 0.1; // Lower volume for a very soft and pleasant click
-    audio.play().catch((err) => console.log('Audio play blocked or failed:', err));
-  };
+  const playClickSound = () => playSound('/Audio/link_sound.mp3', 0.1);
 
   return (
     <footer className="bg-background pt-20 pb-16 relative">
@@ -138,6 +138,7 @@ const Footer = () => {
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label={link.label}
                   onClick={playClickSound}
                   className="group w-10 h-10 border border-border bg-card hover:bg-accent rounded-lg flex items-center justify-center transition-all duration-300"
                 >

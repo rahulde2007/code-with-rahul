@@ -59,6 +59,7 @@ const fetchYear = async (year: number): Promise<ContributionDay[]> => {
 
   const response = await fetch(url, {
     headers: { Accept: 'text/html' },
+    signal: AbortSignal.timeout(10000),
   });
   if (!response.ok) {
     throw new Error(`GitHub contribution page returned HTTP ${response.status}`);

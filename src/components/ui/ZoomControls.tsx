@@ -165,6 +165,8 @@ const ZoomControls: React.FC<ZoomControlsProps> = ({
 
           {/* Zoom In */}
           <button
+            type="button"
+            aria-label="Zoom In"
             onClick={zoomIn}
             disabled={fontSize >= 150}
             className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-all duration-150 cursor-pointer ${fontSize >= 150
@@ -183,6 +185,8 @@ const ZoomControls: React.FC<ZoomControlsProps> = ({
 
           {/* Zoom Out */}
           <button
+            type="button"
+            aria-label="Zoom Out"
             onClick={zoomOut}
             disabled={fontSize <= 80}
             className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-all duration-150 cursor-pointer ${fontSize <= 80
@@ -199,6 +203,8 @@ const ZoomControls: React.FC<ZoomControlsProps> = ({
       {/* Mobile Zoom Controls - Floating Settings Button */}
       <div className="md:hidden fixed right-4 top-20 z-40">
         <button
+          type="button"
+          aria-label="Font Size Settings"
           onClick={handleOpenSheet}
           className="w-10 h-10 rounded-full
                    bg-card/80 backdrop-blur-xl
@@ -274,6 +280,8 @@ const ZoomControls: React.FC<ZoomControlsProps> = ({
               {/* Quick Controls */}
               <div className="flex items-center justify-center gap-4">
                 <button
+                  type="button"
+                  aria-label="Decrease font size"
                   onClick={zoomOut}
                   disabled={fontSize <= 80}
                   className={`w-12 h-12 rounded-xl border flex items-center justify-center transition-all duration-150 cursor-pointer ${fontSize <= 80
@@ -285,6 +293,7 @@ const ZoomControls: React.FC<ZoomControlsProps> = ({
                 </button>
 
                 <button
+                  type="button"
                   onClick={resetZoom}
                   className="px-6 py-2.5 border border-border bg-muted text-muted-foreground hover:text-foreground hover:bg-accent shadow-sm rounded-xl text-sm font-bold flex items-center gap-2 transition-all duration-150 group"
                 >
@@ -293,6 +302,8 @@ const ZoomControls: React.FC<ZoomControlsProps> = ({
                 </button>
 
                 <button
+                  type="button"
+                  aria-label="Increase font size"
                   onClick={zoomIn}
                   disabled={fontSize >= 150}
                   className={`w-12 h-12 rounded-xl border flex items-center justify-center transition-all duration-150 cursor-pointer ${fontSize >= 150
@@ -312,6 +323,7 @@ const ZoomControls: React.FC<ZoomControlsProps> = ({
                 </div>
                 <input
                   type="range"
+                  aria-label="Adjust font size"
                   min="80"
                   max="150"
                   step="5"

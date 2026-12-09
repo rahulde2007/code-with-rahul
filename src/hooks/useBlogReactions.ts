@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { getVisitorId } from '../lib/visitor';
+import { isLocalhost } from '../lib/utils';
 
 interface UseBlogReactionsReturn {
   blogLoves: number | null;
@@ -12,12 +14,6 @@ interface UseBlogReactionsReturn {
   blogReactionsError: string | null;
   handleBlogLove: () => Promise<void>;
   handleBlogLike: () => Promise<void>;
-}
-
-function isLocalhost(): boolean {
-  if (typeof window === 'undefined') return false;
-  const host = window.location.hostname;
-  return host === 'localhost' || host === '127.0.0.1';
 }
 
 export const useBlogReactions = (slug: string | undefined): UseBlogReactionsReturn => {
@@ -153,7 +149,7 @@ export const useBlogReactions = (slug: string | undefined): UseBlogReactionsRetu
   useEffect(() => {
     if (!slug || !isSupabaseConfigured) return;
 
-    let channel: any;
+    let channel: RealtimeChannel | undefined;
     const removeChannel = () => {
       if (!channel) return;
       try {
@@ -165,8 +161,9 @@ export const useBlogReactions = (slug: string | undefined): UseBlogReactionsRetu
     };
 
     try {
-      channel = supabase.channel(`blog-likes-${slug}`);
-      channel.on(
+      const ch = supabase.channel(`blog-likes-${slug}`);
+      channel = ch;
+      ch.on(
         'postgres_changes',
         {
           event: '*',
@@ -176,7 +173,7 @@ export const useBlogReactions = (slug: string | undefined): UseBlogReactionsRetu
         },
         () => void loadBlogReactions()
       );
-      channel.subscribe();
+      ch.subscribe();
     } catch {
       removeChannel();
       return;

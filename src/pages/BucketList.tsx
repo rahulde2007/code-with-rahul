@@ -28,13 +28,14 @@ const BucketList = () => {
                     <img
                         src="/assets/flower1.png"
                         alt="Floral decoration"
+                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
                         className="w-72 md:w-full max-w-2xl object-contain"
                     />
                 </div>
 
                 <div className="relative pt-2 md:pt-4 pb-2 md:pb-3 text-center z-10">
                     <ScrollReveal>
-                        <h1 className="font-dancing text-12xl md:text-8xl text-[#d4c5b9] mb-[-14px] md:mb-[-20px] relative z-10">
+                        <h1 className="font-dancing text-6xl sm:text-7xl md:text-8xl text-[#d4c5b9] mb-[-14px] md:mb-[-20px] relative z-10">
                             Personal
                         </h1>
                         <h2 className="font-hanken text-4xl md:text-4xl font-light text-[#01b369] tracking-tight">

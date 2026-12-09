@@ -26,11 +26,20 @@ export function ExperienceCard({ experience, isOpen, onClick, alwaysOpen = false
         <div className="flex flex-col py-2 sm:py-3 w-full transition-all duration-300">
             {/* Header info */}
             <div
+                role={alwaysOpen ? undefined : 'button'}
+                tabIndex={alwaysOpen ? undefined : 0}
+                aria-expanded={alwaysOpen ? undefined : isExpanded}
                 className={cn(
                     "flex flex-col gap-1 w-full group",
                     !alwaysOpen ? "cursor-pointer select-none" : ""
                 )}
                 onClick={alwaysOpen ? undefined : onClick}
+                onKeyDown={alwaysOpen ? undefined : (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onClick();
+                    }
+                }}
             >
                 <div className="flex items-center justify-between w-full">
                     {/* Left: Company name & Working badge & Chevron toggle */}

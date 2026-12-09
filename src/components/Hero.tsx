@@ -12,6 +12,7 @@ import TerminalIcon from './svgs/TerminalIcon';
 import { Tooltip, TooltipTrigger, TooltipContent } from './ui/tooltip';
 
 import ScrollReveal from './ui/ScrollReveal';
+import { playSound } from '../lib/utils';
 
 const technologyBadgeClassName =
   'inline-flex items-center gap-1.5 rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground align-middle whitespace-nowrap transition-colors hover:border-foreground/30 hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background';
@@ -24,12 +25,7 @@ const Hero = () => {
     return (saved as 'logo' | 'avatar') || 'logo';
   });
 
-  // Play click audio sound from public/Audio/
-  const playClickSound = () => {
-    const audio = new Audio('/Audio/public_audio_toggle-on.MP3');
-    audio.volume = 0.1; // Lower volume for a very soft and pleasant click
-    audio.play().catch((err) => console.log('Audio play blocked or failed:', err));
-  };
+  const playClickSound = () => playSound('/Audio/public_audio_toggle-on.MP3', 0.1);
 
   const handleThemeClick = () => {
     playClickSound();
@@ -175,8 +171,9 @@ const Hero = () => {
               <Tooltip>
                 <TooltipTrigger>
                   <button
+                    type="button"
                     onClick={handleCopyTerminal}
-                    className="p-1 rounded-md text-muted-foreground hover:text-foreground transition-colors cursor-pointer flex items-center justify-center focus:outline-none"
+                    className="p-1 rounded-md text-muted-foreground hover:text-foreground transition-colors cursor-pointer flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
                     aria-label="Copy npx codewithrahul"
                   >
                     <TerminalIcon size={24} className="stroke-current" />
@@ -199,6 +196,7 @@ const Hero = () => {
                   href="https://github.com/rahulde2007/"
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label="GitHub"
                   className="p-2.5 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer shadow-sm"
                 >
                   <GithubIcon size="18" className="stroke-current" />
@@ -215,6 +213,7 @@ const Hero = () => {
                   href="https://x.com/rahulde_937"
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label="X (Twitter)"
                   className="p-2.5 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer shadow-sm"
                 >
                   <XIcon size="18" className="fill-current" />
@@ -231,6 +230,7 @@ const Hero = () => {
                   href="https://www.linkedin.com/in/rahul-de-dev2026?utm_source=share_via&utm_content=profile&utm_medium=member_android"
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label="LinkedIn"
                   className="p-2.5 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer shadow-sm"
                 >
                   <LinkedinIcon size="20" />
@@ -244,7 +244,9 @@ const Hero = () => {
             <Tooltip>
               <TooltipTrigger>
                 <button
+                  type="button"
                   onClick={handleThemeClick}
+                  aria-label="Change Avatar Theme"
                   className="p-2.5 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer hover:rotate-45 shadow-sm"
                 >
                   <Earth className="w-5 h-5" />

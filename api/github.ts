@@ -2,28 +2,35 @@ import {
   getContributionCalendar,
   isSupportedContributionYear,
 } from '../src/lib/githubContributions.js';
-
-interface ApiRequest {
-  method?: string;
-  query: Record<string, string | string[] | undefined>;
-}
-
-interface ApiResponse {
-  status(code: number): ApiResponse;
-  setHeader(name: string, value: string): void;
-  json(body: unknown): void;
-}
+import {
+  type ApiRequest,
+  type ApiResponse,
+  getClientIp,
+  isRateLimited,
+  parseRequestQuery,
+} from './_utils.js';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
+  if (req.method === 'OPTIONS') {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(204).json({});
+  }
+
   if (req.method !== 'GET') {
     res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Allow', 'GET, OPTIONS');
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  const yearValue = req.query.year;
-  const year = Array.isArray(yearValue) ? yearValue[0] : yearValue;
-  const refreshValue = req.query.refresh;
-  const forceRefresh = (Array.isArray(refreshValue) ? refreshValue[0] : refreshValue) === 'true';
+  const ip = getClientIp(req);
+  if (isRateLimited(`github:${ip}`, 60, 60 * 1000)) {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(429).json({ error: 'Too many requests. Please try again later.' });
+  }
+
+  const query = parseRequestQuery(req);
+  const year = query.year;
+  const forceRefresh = query.refresh === 'true';
   if (!year || (year !== 'Default' && !isSupportedContributionYear(year))) {
     res.setHeader('Cache-Control', 'no-store');
     return res.status(400).json({ error: 'Invalid contribution period' });

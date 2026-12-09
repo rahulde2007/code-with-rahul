@@ -6,6 +6,7 @@ import { usePhotoLikes } from '../hooks/usePhotoLikes';
 import ScrollReveal from '../components/ui/ScrollReveal';
 import SlideshowControls from '../components/ui/SlideshowControls';
 import CategorySelector from '../components/ui/CategorySelector';
+import { playSound } from '../lib/utils';
 
 const calculatePhotoCategoryCounts = () => {
   const counts: Record<string, number> = {};
@@ -40,12 +41,7 @@ const Photos = () => {
     const [showHeart, setShowHeart] = useState<Record<string, boolean>>({});
     const [isPlaying, setIsPlaying] = useState(true);
 
-    // Play click audio sound from public/Audio/
-    const playClickSound = () => {
-        const audio = new Audio('/Audio/mouse-click.mp3');
-        audio.volume = 0.2; // Lower volume for a very soft and pleasant click
-        audio.play().catch((err) => console.log('Audio play blocked or failed:', err));
-    };
+    const playClickSound = () => playSound('/Audio/mouse-click.mp3', 0.2);
 
     // Swipe functionality
     const [touchStart, setTouchStart] = useState<number | null>(null);
@@ -70,17 +66,23 @@ const Photos = () => {
         );
     };
 
+    // Reset to first photo when category changes
+    useEffect(() => {
+        setCurrentIndex(0);
+    }, [selectedCategory]);
+
     // Auto-advance photo slideshow
     useEffect(() => {
         if (!isPlaying || filteredPhotos.length === 0) return;
         const interval = setInterval(() => {
-            nextPhoto();
+            setCurrentIndex((prev) => (prev + 1) % filteredPhotos.length);
         }, 4000);
         return () => clearInterval(interval);
-    }, [isPlaying, currentIndex, filteredPhotos.length]);
+    }, [isPlaying, filteredPhotos.length]);
 
 
     const getVisiblePhotos = () => {
+        if (filteredPhotos.length === 0) return [];
         const photos = [];
         for (let i = -2; i <= 2; i++) {
             const index =
@@ -333,8 +335,8 @@ const Photos = () => {
                                                     }`}
                                                 onLoad={() => handleImageLoad(photo.image)}
                                                 onError={(e) => {
-                                                    const target = e.target as HTMLImageElement;
-                                                    target.src = '/placeholder-photo.jpg';
+                                                    const target = e.currentTarget;
+                                                    target.onerror = null;
                                                     handleImageLoad(photo.image);
                                                 }}
                                             />

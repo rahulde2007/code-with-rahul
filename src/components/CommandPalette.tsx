@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { books } from './Bookshelf';
 import useThemeStore from '../store/useThemeStore';
+import { playSound } from '../lib/utils';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -80,12 +81,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose: propOn
     item.action();
   };
 
-  // Play click audio sound from public/Audio/
-  const playClickSound = () => {
-    const audio = new Audio('/Audio/mouse-click.mp3');
-    audio.volume = 0.2; // Lower volume for a very soft and pleasant click
-    audio.play().catch((err) => console.log('Audio play blocked or failed:', err));
-  };
+  const playClickSound = () => playSound('/Audio/mouse-click.mp3', 0.2);
 
   // Define all search items with proper categorization
   const searchItems: SearchItem[] = [
@@ -477,6 +473,9 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose: propOn
         onClick={onClose}
       >
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Command palette"
           onClick={(e) => e.stopPropagation()}
           className={`w-full max-w-[440px] bg-popover border border-border rounded-xl
                      shadow-2xl
@@ -495,6 +494,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose: propOn
                 ref={inputRef}
                 type="text"
                 placeholder="Type a command or search..."
+                aria-label="Search commands and pages"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="flex-1 bg-transparent text-foreground placeholder-muted-foreground outline-none text-sm font-outfit font-light"

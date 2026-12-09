@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import { getVisitorId } from '../lib/visitor';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { photos } from '../data/photos';
@@ -197,7 +198,7 @@ export const usePhotoLikes = (): UsePhotoLikesReturn => {
   useEffect(() => {
     if (!isSupabaseConfigured) return;
 
-    let channel: any;
+    let channel: RealtimeChannel | undefined;
     const removeChannel = () => {
       if (!channel) return;
       try {
@@ -209,15 +210,16 @@ export const usePhotoLikes = (): UsePhotoLikesReturn => {
     };
 
     try {
-      channel = supabase.channel('photo-likes-realtime');
-      channel.on(
+      const ch = supabase.channel('photo-likes-realtime');
+      channel = ch;
+      ch.on(
         'postgres_changes',
         {
           event: '*',
           schema: 'public',
           table: 'photo_likes',
         },
-        (payload: any) => {
+        (payload: { new?: { photo_id?: string | number; like_count?: number | string } }) => {
           if (payload?.new && payload.new.photo_id) {
             const updatedPhotoId = String(payload.new.photo_id);
             const count = Number(payload.new.like_count) || 0;
@@ -228,7 +230,7 @@ export const usePhotoLikes = (): UsePhotoLikesReturn => {
           }
         }
       );
-      channel.subscribe();
+      ch.subscribe();
     } catch {
       removeChannel();
       return;

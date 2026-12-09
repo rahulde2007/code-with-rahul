@@ -1,31 +1,25 @@
 import * as crypto from 'crypto';
 import {
+  type ApiRequest,
+  type ApiResponse,
+  VISITOR_ID_REGEX,
   getAdminSupabase,
   getClientIp,
+  isLocalhostRequest,
+  isRateLimited,
   parseRequestBody,
 } from './_utils.js';
-
-interface ApiRequest {
-  method?: string;
-  url?: string;
-  headers?: Record<string, string | string[] | undefined>;
-  query?: Record<string, string | string[] | undefined>;
-  body?: any;
-}
-
-interface ApiResponse {
-  status(code: number): ApiResponse;
-  setHeader(name: string, value: string): void;
-  json(body: unknown): void;
-}
-
-const VISITOR_ID_REGEX = /^[a-zA-Z0-9_-]{8,64}$/;
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   res.setHeader('Cache-Control', 'no-store');
 
   if (req.method === 'OPTIONS') {
     return res.status(204).json({});
+  }
+
+  const ip = getClientIp(req);
+  if (isRateLimited(`visit:${ip}`, 30, 60 * 1000)) {
+    return res.status(429).json({ error: 'Too many requests. Please try again later.' });
   }
 
   let supabase;
@@ -47,7 +41,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
       if (error && error.code !== 'PGRST116') {
         console.error('Error fetching visitor count in GET /api/visit:', error.message || error);
-        return res.status(500).json({ error: error.message || 'Failed to fetch visitor count.' });
+        return res.status(500).json({ error: 'Failed to fetch visitor count.' });
       }
 
       const count =
@@ -58,7 +52,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return res.status(200).json({ visitorCount: count });
     } catch (err: any) {
       console.error('Unexpected error in GET /api/visit:', err?.message || err);
-      return res.status(500).json({ error: err?.message || 'Internal server error.' });
+      return res.status(500).json({ error: 'Internal server error.' });
     }
   }
 
@@ -71,13 +65,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return res.status(500).json({ error: 'Server security configuration error.' });
     }
 
-    const clientIp = getClientIp(req);
+    const clientIp = ip;
 
     // 2. Localhost guard: do not record visits on localhost
-    const host = typeof req.headers?.host === 'string' ? req.headers.host : '';
     const isLocal =
-      host.includes('localhost') ||
-      host.includes('127.0.0.1') ||
+      isLocalhostRequest(req) ||
       clientIp === '127.0.0.1' ||
       clientIp === '::1' ||
       clientIp === '::ffff:127.0.0.1';
@@ -115,7 +107,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return res.status(400).json({ error: 'Invalid request body.' });
     }
 
-    const rawBodyVisitorId = body?.visitorId ?? (req as any).body?.visitorId;
+    const rawBodyVisitorId = body?.visitorId;
     const bodyVisitorId = typeof rawBodyVisitorId === 'string' ? rawBodyVisitorId.trim() : '';
 
     try {

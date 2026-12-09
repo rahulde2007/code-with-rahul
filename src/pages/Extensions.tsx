@@ -1,4 +1,3 @@
-'use client';
 import { useEffect, useState } from 'react';
 import { Copy, Check, ArrowUpRight } from 'lucide-react';
 import {
@@ -10,20 +9,16 @@ import {
 import { VisualStudioCode } from '../components/svgs/VisualStudioCode';
 import { Chrome } from '../components/svgs/Chrome';
 import ScrollReveal from '../components/ui/ScrollReveal';
+import { playSound } from '../lib/utils';
 
-export default function Gears() {
+export default function Extensions() {
   const [copied, setCopied] = useState<string | null>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  // Play click audio sound from public/Audio/
-  const playClickSound = () => {
-    const audio = new Audio('/Audio/link_sound.mp3');
-    audio.volume = 0.1; // Lower volume for a very soft and pleasant click
-    audio.play().catch((err) => console.log('Audio play blocked or failed:', err));
-  };
+  const playClickSound = () => playSound('/Audio/link_sound.mp3', 0.1);
 
   const handleCopy = (text: string) => {
     playClickSound();
@@ -108,6 +103,8 @@ export default function Gears() {
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <button
+                            type="button"
+                            aria-label={`Copy ${ext.name}`}
                             onClick={() => handleCopy(ext.name)}
                             className="text-muted-foreground hover:text-foreground transition"
                           >
@@ -182,6 +179,7 @@ export default function Gears() {
                   <a
                     href={ext.url}
                     target="_blank"
+                    rel="noopener noreferrer"
                     className="text-muted-foreground hover:text-foreground transition font-supreme"
                   >
                     {ext.name}

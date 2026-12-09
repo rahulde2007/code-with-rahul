@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import { getVisitorId } from '../lib/visitor';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { isLocalhost } from '../lib/utils';
 
 interface UseBlogClapsReturn {
   blogClaps: number | null;
@@ -8,12 +10,6 @@ interface UseBlogClapsReturn {
   clappingBlog: boolean;
   blogClapsError: string | null;
   handleBlogClap: () => Promise<void>;
-}
-
-function isLocalhost(): boolean {
-  if (typeof window === 'undefined') return false;
-  const host = window.location.hostname;
-  return host === 'localhost' || host === '127.0.0.1';
 }
 
 export const useBlogClaps = (slug: string | undefined): UseBlogClapsReturn => {
@@ -133,7 +129,7 @@ export const useBlogClaps = (slug: string | undefined): UseBlogClapsReturn => {
   useEffect(() => {
     if (!slug || !isSupabaseConfigured) return;
 
-    let channel: any;
+    let channel: RealtimeChannel | undefined;
     const removeChannel = () => {
       if (!channel) return;
       try {
@@ -145,8 +141,9 @@ export const useBlogClaps = (slug: string | undefined): UseBlogClapsReturn => {
     };
 
     try {
-      channel = supabase.channel(`blog-claps-${slug}`);
-      channel.on(
+      const ch = supabase.channel(`blog-claps-${slug}`);
+      channel = ch;
+      ch.on(
         'postgres_changes',
         {
           event: '*',
@@ -156,7 +153,7 @@ export const useBlogClaps = (slug: string | undefined): UseBlogClapsReturn => {
         },
         () => void loadBlogClaps()
       );
-      channel.subscribe();
+      ch.subscribe();
     } catch {
       removeChannel();
       return;

@@ -119,6 +119,14 @@ const BookThoughts = () => {
     window.scrollTo(0, 0);
   }, [slug]);
 
+  const MdxContent = useMemo(() => {
+    const path = `../content/thoughts/${slug}.mdx`;
+    if (mdxModules[path]) {
+      return (mdxModules[path] as { default: React.ComponentType<{ components?: Record<string, React.ComponentType<any>> }> }).default;
+    }
+    return null;
+  }, [slug]);
+
   if (!thought) {
     return (
       <div className="pt-28 md:pt-36 pb-16 min-h-screen bg-background text-foreground flex flex-col items-center justify-center">
@@ -129,14 +137,6 @@ const BookThoughts = () => {
       </div>
     );
   }
-
-  const MdxContent = useMemo(() => {
-    const path = `../content/thoughts/${slug}.mdx`;
-    if (mdxModules[path]) {
-      return (mdxModules[path] as any).default;
-    }
-    return null;
-  }, [slug]);
 
   return (
     <>
