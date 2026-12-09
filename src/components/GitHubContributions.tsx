@@ -370,20 +370,22 @@ const GitHubContributions = () => {
               )}
 
               {!error && (
-                <div className="mt-3 flex flex-col gap-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-2">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs sm:text-sm text-muted-foreground">
+                  <div className="flex items-center gap-1.5 sm:gap-2">
                     <span className="font-medium font-hanken">Less</span>
                     <div className="flex gap-1" aria-hidden="true">
-                      <span className="h-3 w-3 rounded-sm bg-muted/80" />
-                      <span className="h-3 w-3 rounded-sm bg-[#00DC82]/20" />
-                      <span className="h-3 w-3 rounded-sm bg-[#00DC82]/50" />
-                      <span className="h-3 w-3 rounded-sm bg-[#00DC82]/80" />
-                      <span className="h-3 w-3 rounded-sm bg-[#00DC82]" />
+                      <span className="h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-sm bg-muted/80" />
+                      <span className="h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-sm bg-[#00DC82]/20" />
+                      <span className="h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-sm bg-[#00DC82]/50" />
+                      <span className="h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-sm bg-[#00DC82]/80" />
+                      <span className="h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-sm bg-[#00DC82]" />
                     </div>
                     <span className="font-medium font-hanken">More</span>
                   </div>
                   {calendar?.totalContributions === 0 && !isLoading && (
-                    <span className="font-hanken text-xs">No contributions in this period</span>
+                    <span className="order-last w-full font-hanken text-xs sm:order-none sm:w-auto">
+                      No contributions in this period
+                    </span>
                   )}
                   <a
                     href={GITHUB_PROFILE_URL}

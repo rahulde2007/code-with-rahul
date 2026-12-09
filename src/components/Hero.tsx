@@ -164,32 +164,31 @@ const Hero = () => {
           </div>
         </div>
 
-        <div className="mt-6 px-1 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-[28px] sm:text-3xl md:text-3xl font-bricolage font-extrabold tracking-tight text-foreground flex items-center gap-2">
-              <span>Rahul De</span>
-              <Tooltip>
-                <TooltipTrigger>
-                  <button
-                    type="button"
-                    onClick={handleCopyTerminal}
-                    className="p-1 rounded-md text-muted-foreground hover:text-foreground transition-colors cursor-pointer flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
-                    aria-label="Copy npx codewithrahul"
-                  >
-                    <TerminalIcon size={24} className="stroke-current" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="top">
-                  <p>{copiedTerminal ? 'Copied npx codewithrahul!' : 'npx codewithrahul'}</p>
-                </TooltipContent>
-              </Tooltip>
-            </h2>
-            <p className="mt-1.5 font-hanken text-[16px] sm:text-[15px] md:text-[16px] leading-[22px] md:leading-[20px] tracking-normal text-muted-foreground">
-              engineer • developer • builder
-            </p>
-          </div>
+        <div className="mt-6 px-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 md:gap-x-4 md:gap-y-0">
+          <h2 className="col-start-1 row-start-1 min-w-0 !text-[22px] min-[360px]:!text-[26px] sm:!text-3xl md:text-3xl font-bricolage font-extrabold tracking-tight text-foreground flex items-center gap-1.5 sm:gap-2">
+            <span className="truncate">Rahul De</span>
+            <Tooltip>
+              <TooltipTrigger>
+                <button
+                  type="button"
+                  onClick={handleCopyTerminal}
+                  className="p-0.5 sm:p-1 rounded-md text-muted-foreground hover:text-foreground transition-colors cursor-pointer flex items-center justify-center shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+                  aria-label="Copy npx codewithrahul"
+                >
+                  <TerminalIcon size={24} className="stroke-current w-[18px] h-[18px] sm:w-6 sm:h-6" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top">
+                <p>{copiedTerminal ? 'Copied npx codewithrahul!' : 'npx codewithrahul'}</p>
+              </TooltipContent>
+            </Tooltip>
+          </h2>
 
-          <div className="flex items-center gap-2">
+          <p className="col-span-2 row-start-2 md:col-span-1 md:col-start-1 md:row-start-2 md:mt-1.5 font-hanken text-[15px] min-[360px]:text-[16px] sm:text-[15px] md:text-[16px] leading-[22px] md:leading-[20px] tracking-normal text-muted-foreground">
+            engineer • developer • builder
+          </p>
+
+          <div className="col-start-2 row-start-1 md:row-span-2 md:self-center flex items-center justify-end gap-1 min-[375px]:gap-1.5 md:gap-2 shrink-0">
             <Tooltip>
               <TooltipTrigger>
                 <a
@@ -197,9 +196,9 @@ const Hero = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="GitHub"
-                  className="p-2.5 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer shadow-sm"
+                  className="p-1.5 min-[375px]:p-2 md:p-2.5 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer shadow-sm"
                 >
-                  <GithubIcon size="18" className="stroke-current" />
+                  <GithubIcon size="18" className="stroke-current w-[15px] h-[15px] min-[375px]:w-4 min-[375px]:h-4 md:w-[18px] md:h-[18px]" />
                 </a>
               </TooltipTrigger>
               <TooltipContent side="top">
@@ -214,9 +213,9 @@ const Hero = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="X (Twitter)"
-                  className="p-2.5 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer shadow-sm"
+                  className="p-1.5 min-[375px]:p-2 md:p-2.5 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer shadow-sm"
                 >
-                  <XIcon size="18" className="fill-current" />
+                  <XIcon size="18" className="fill-current w-[15px] h-[15px] min-[375px]:w-4 min-[375px]:h-4 md:w-[18px] md:h-[18px]" />
                 </a>
               </TooltipTrigger>
               <TooltipContent side="top">
@@ -231,9 +230,9 @@ const Hero = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="LinkedIn"
-                  className="p-2.5 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer shadow-sm"
+                  className="p-1.5 min-[375px]:p-2 md:p-2.5 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer shadow-sm"
                 >
-                  <LinkedinIcon size="20" />
+                  <LinkedinIcon size="20" className="w-4 h-4 min-[375px]:w-[18px] min-[375px]:h-[18px] md:w-5 md:h-5" />
                 </a>
               </TooltipTrigger>
               <TooltipContent side="top">
@@ -247,9 +246,9 @@ const Hero = () => {
                   type="button"
                   onClick={handleThemeClick}
                   aria-label="Change Avatar Theme"
-                  className="p-2.5 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer hover:rotate-45 shadow-sm"
+                  className="p-1.5 min-[375px]:p-2 md:p-2.5 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer hover:rotate-45 shadow-sm"
                 >
-                  <Earth className="w-5 h-5" />
+                  <Earth className="w-4 h-4 min-[375px]:w-[18px] min-[375px]:h-[18px] md:w-5 md:h-5" />
                 </button>
               </TooltipTrigger>
               <TooltipContent side="top">
