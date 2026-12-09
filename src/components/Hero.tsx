@@ -165,7 +165,7 @@ const Hero = () => {
         </div>
 
         <div className="mt-6 px-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 md:gap-x-4 md:gap-y-0">
-          <h2 className="col-start-1 row-start-1 min-w-0 !text-[22px] min-[360px]:!text-[26px] sm:!text-3xl md:text-3xl font-bricolage font-extrabold tracking-tight text-foreground flex items-center gap-1.5 sm:gap-2">
+          <h2 className="col-start-1 row-start-1 min-w-0 !text-[22px] min-[390px]:!text-[25px] sm:!text-3xl md:text-3xl font-bricolage font-extrabold tracking-tight text-foreground flex items-center gap-1.5 sm:gap-2">
             <span className="truncate">Rahul De</span>
             <Tooltip>
               <TooltipTrigger>
@@ -188,7 +188,7 @@ const Hero = () => {
             engineer • developer • builder
           </p>
 
-          <div className="col-start-2 row-start-1 md:row-span-2 md:self-center flex items-center justify-end gap-1 min-[375px]:gap-1.5 md:gap-2 shrink-0">
+          <div className="col-start-2 row-start-1 md:row-span-2 md:self-center flex items-center justify-end gap-2.5 sm:gap-2 shrink-0">
             <Tooltip>
               <TooltipTrigger>
                 <a
@@ -196,9 +196,9 @@ const Hero = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="GitHub"
-                  className="p-1.5 min-[375px]:p-2 md:p-2.5 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer shadow-sm"
+                  className="w-10 h-10 sm:w-9 sm:h-9 shrink-0 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer shadow-sm"
                 >
-                  <GithubIcon size="18" className="stroke-current w-[15px] h-[15px] min-[375px]:w-4 min-[375px]:h-4 md:w-[18px] md:h-[18px]" />
+                  <GithubIcon size="20" className="w-5 h-5 sm:w-[18px] sm:h-[18px] stroke-current" />
                 </a>
               </TooltipTrigger>
               <TooltipContent side="top">
@@ -213,9 +213,9 @@ const Hero = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="X (Twitter)"
-                  className="p-1.5 min-[375px]:p-2 md:p-2.5 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer shadow-sm"
+                  className="w-10 h-10 sm:w-9 sm:h-9 shrink-0 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer shadow-sm"
                 >
-                  <XIcon size="18" className="fill-current w-[15px] h-[15px] min-[375px]:w-4 min-[375px]:h-4 md:w-[18px] md:h-[18px]" />
+                  <XIcon size="18" className="w-[18px] h-[18px] sm:w-4 sm:h-4 fill-current" />
                 </a>
               </TooltipTrigger>
               <TooltipContent side="top">
@@ -230,9 +230,9 @@ const Hero = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="LinkedIn"
-                  className="p-1.5 min-[375px]:p-2 md:p-2.5 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer shadow-sm"
+                  className="w-10 h-10 sm:w-9 sm:h-9 shrink-0 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer shadow-sm"
                 >
-                  <LinkedinIcon size="20" className="w-4 h-4 min-[375px]:w-[18px] min-[375px]:h-[18px] md:w-5 md:h-5" />
+                  <LinkedinIcon size={20} className="w-5 h-5 sm:w-[18px] sm:h-[18px]" />
                 </a>
               </TooltipTrigger>
               <TooltipContent side="top">
@@ -246,9 +246,9 @@ const Hero = () => {
                   type="button"
                   onClick={handleThemeClick}
                   aria-label="Change Avatar Theme"
-                  className="p-1.5 min-[375px]:p-2 md:p-2.5 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer hover:rotate-45 shadow-sm"
+                  className="w-10 h-10 sm:w-9 sm:h-9 shrink-0 rounded-full border border-border bg-card hover:bg-accent text-muted-foreground hover:text-foreground transition-all duration-200 flex items-center justify-center cursor-pointer hover:rotate-45 shadow-sm"
                 >
-                  <Earth className="w-4 h-4 min-[375px]:w-[18px] min-[375px]:h-[18px] md:w-5 md:h-5" />
+                  <Earth className="w-5 h-5 sm:w-[18px] sm:h-[18px]" />
                 </button>
               </TooltipTrigger>
               <TooltipContent side="top">
