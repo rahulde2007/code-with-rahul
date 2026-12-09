@@ -24,7 +24,17 @@ export const TooltipTrigger = ({ children }: { children: React.ReactNode; asChil
     return <>{children}</>;
 };
 
-export const TooltipContent = ({ children, side = 'top' }: { children: React.ReactNode; side?: 'top' | 'bottom' | 'left' | 'right' }) => {
+export const TooltipContent = ({
+    children,
+    side = 'top',
+    className,
+    arrowClassName,
+}: {
+    children: React.ReactNode;
+    side?: 'top' | 'bottom' | 'left' | 'right';
+    className?: string;
+    arrowClassName?: string;
+}) => {
     const context = useContext(TooltipContext);
     if (!context?.open) return null;
 
@@ -46,11 +56,12 @@ export const TooltipContent = ({ children, side = 'top' }: { children: React.Rea
         <div
             className={cn(
                 "absolute px-3 py-1.5 bg-neutral-900 text-white dark:bg-white dark:text-black text-xs font-semibold rounded-md shadow-xl whitespace-nowrap z-50 animate-in fade-in zoom-in-95 duration-200 pointer-events-none",
-                sideClasses[side]
+                sideClasses[side],
+                className
             )}
         >
             {children}
-            <div className={cn("absolute w-2 h-2 bg-neutral-900 dark:bg-white rotate-45", arrowClasses[side])} />
+            <div className={cn("absolute w-2 h-2 bg-neutral-900 dark:bg-white rotate-45", arrowClasses[side], arrowClassName)} />
         </div>
     );
 };

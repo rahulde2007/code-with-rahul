@@ -251,7 +251,11 @@ const Hero = () => {
                   <Earth className="w-5 h-5 sm:w-[18px] sm:h-[18px]" />
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="top">
+              <TooltipContent
+                side="top"
+                className="right-0 w-max max-w-[calc(100vw-3.5rem)] whitespace-normal text-center md:right-auto md:w-auto md:max-w-none md:whitespace-nowrap md:text-left"
+                arrowClassName="right-4 sm:right-3.5 left-auto translate-x-0 md:right-auto md:left-1/2 md:-translate-x-1/2"
+              >
                 <p>Change Avatar Theme</p>
               </TooltipContent>
             </Tooltip>
