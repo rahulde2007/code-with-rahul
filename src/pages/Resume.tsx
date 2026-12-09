@@ -1,19 +1,12 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
-import { Document, Page, pdfjs } from 'react-pdf';
+import { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import * as pdfjsLib from 'pdfjs-dist';
+import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { ChevronLeft, ChevronRight, Download, Minus, Plus } from 'lucide-react';
 import ScrollReveal from '../components/ui/ScrollReveal';
 import { SectionButton } from '../components/ui/SectionButton';
 
-const nestedPdfWorker = import.meta.glob<string>(
-  '/node_modules/react-pdf/node_modules/pdfjs-dist/build/pdf.worker.min.mjs',
-  { query: '?url', import: 'default', eager: true },
-);
-
-const nestedWorkerUrl = Object.values(nestedPdfWorker)[0];
-
-pdfjs.GlobalWorkerOptions.workerSrc =
-  nestedWorkerUrl ??
-  new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 const GOOGLE_DRIVE_FILE_ID = '1-_oTUMZuCiR203pV-hAcWzXeC4WCUpIL';
 const RESUME_PDF_URL = '/assets/Rahul-De-Resume.pdf';
@@ -24,37 +17,87 @@ const MIN_ZOOM = 50;
 const MAX_ZOOM = 200;
 const ZOOM_STEP = 10;
 
+// High-DPI rendering bounds: keep text sharp on 1x, fractional-DPR, and small mobile viewports
+// without exceeding safe GPU canvas texture limits.
+const MIN_RENDER_PIXEL_WIDTH = 1440;
+const MAX_SUPERSAMPLE_RATIO = 4;
+const MAX_CANVAS_DIMENSION = 3840;
+
+let cachedPdfUrl: string | null = null;
+let cachedPdfPromise: Promise<PDFDocumentProxy> | null = null;
+
+function getResumeDocument(url: string): Promise<PDFDocumentProxy> {
+  if (cachedPdfPromise && cachedPdfUrl === url) {
+    return cachedPdfPromise;
+  }
+
+  const loadingTask = pdfjsLib.getDocument({
+    url,
+    disableRange: false,
+    disableStream: false,
+    disableAutoFetch: true,
+    rangeChunkSize: 65536,
+  });
+
+  cachedPdfUrl = url;
+  cachedPdfPromise = loadingTask.promise.catch((error) => {
+    if (cachedPdfUrl === url) {
+      cachedPdfUrl = null;
+      cachedPdfPromise = null;
+    }
+    throw error;
+  });
+
+  return cachedPdfPromise;
+}
+
+function isRenderCancelled(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error.name === 'RenderingCancelledException' || error.name === 'AbortException')
+  );
+}
+
 const Resume = () => {
   const [showFallback, setShowFallback] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [isPageRendering, setIsPageRendering] = useState(false);
   const [numPages, setNumPages] = useState<number>(1);
   const [pageNumber, setPageNumber] = useState<number>(1);
   const [zoom, setZoom] = useState<number>(100);
-  const viewerViewportRef = useRef<HTMLDivElement>(null);
   const [basePageWidth, setBasePageWidth] = useState<number>(0);
+  const [devicePixelRatio, setDevicePixelRatio] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1,
+  );
+  const [pdfDocument, setPdfDocument] = useState<PDFDocumentProxy | null>(null);
 
-  useEffect(() => {
+  const viewerViewportRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const renderTaskRef = useRef<RenderTask | null>(null);
+  const activePageRef = useRef<PDFPageProxy | null>(null);
+  const hasRenderedOnceRef = useRef(false);
+
+  // Measure available viewport width before paint and update only when floored width changes
+  useLayoutEffect(() => {
     const viewportEl = viewerViewportRef.current;
     if (!viewportEl) return;
 
     const updateWidth = () => {
-      if (!viewerViewportRef.current) return;
-      const styles = window.getComputedStyle(viewerViewportRef.current);
+      const el = viewerViewportRef.current;
+      if (!el) return;
+      const styles = window.getComputedStyle(el);
       const horizontalPadding =
         parseFloat(styles.paddingLeft || '0') + parseFloat(styles.paddingRight || '0');
       const availableWidth = Math.max(
         200,
-        Math.floor(viewerViewportRef.current.clientWidth - horizontalPadding),
+        Math.floor(el.getBoundingClientRect().width - horizontalPadding),
       );
-      setBasePageWidth(availableWidth);
+      setBasePageWidth((prev) => (prev === availableWidth ? prev : availableWidth));
     };
 
     updateWidth();
 
-    const resizeObserver = new ResizeObserver(() => {
-      updateWidth();
-    });
-
+    const resizeObserver = new ResizeObserver(updateWidth);
     resizeObserver.observe(viewportEl);
 
     return () => {
@@ -62,50 +105,200 @@ const Resume = () => {
     };
   }, []);
 
-  const onDocumentLoadSuccess = useCallback(({ numPages: totalPages }: { numPages: number }) => {
-    setNumPages(totalPages);
-    setPageNumber((prev) => Math.min(Math.max(1, prev), totalPages));
-    setTimeout(() => {
-      setIsLoaded(true);
-    }, 250);
+  // Track devicePixelRatio changes (e.g., moving window across monitors or browser zoom)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    let mediaQueryList: MediaQueryList | null = null;
+    const handleDprChange = () => {
+      const nextDpr = window.devicePixelRatio || 1;
+      setDevicePixelRatio((prev) => (prev === nextDpr ? prev : nextDpr));
+    };
+
+    const bindDprListener = () => {
+      mediaQueryList?.removeEventListener('change', onChange);
+      mediaQueryList = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+      mediaQueryList.addEventListener('change', onChange);
+    };
+
+    const onChange = () => {
+      handleDprChange();
+      bindDprListener();
+    };
+
+    bindDprListener();
+    window.addEventListener('resize', handleDprChange);
+
+    return () => {
+      mediaQueryList?.removeEventListener('change', onChange);
+      window.removeEventListener('resize', handleDprChange);
+    };
   }, []);
 
-  const onDocumentLoadError = useCallback((error: Error) => {
-    console.error('Failed to load resume PDF:', error);
-    setShowFallback(true);
-    setIsLoaded(true);
+  // Load (or reuse cached) PDF document once
+  useEffect(() => {
+    let isMounted = true;
+
+    getResumeDocument(RESUME_PDF_URL)
+      .then((doc) => {
+        if (!isMounted) return;
+        setPdfDocument(doc);
+        setNumPages(doc.numPages);
+        setPageNumber((prev) => Math.min(Math.max(1, prev), doc.numPages));
+      })
+      .catch((error) => {
+        if (!isMounted) return;
+        console.error('Failed to load resume PDF:', error);
+        setShowFallback(true);
+        setIsLoaded(true);
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
-  const handleZoomOut = () => {
+  // Render only the active page at high DPI; lazily fetch additional pages only when viewed
+  useEffect(() => {
+    if (!pdfDocument || basePageWidth <= 0 || showFallback) return;
+
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    let isCancelled = false;
+
+    const renderActivePage = async () => {
+      if (renderTaskRef.current) {
+        renderTaskRef.current.cancel();
+        renderTaskRef.current = null;
+      }
+
+      if (hasRenderedOnceRef.current) {
+        setIsPageRendering(true);
+      }
+
+      try {
+        const page = await pdfDocument.getPage(pageNumber);
+        if (isCancelled) return;
+
+        if (activePageRef.current && activePageRef.current !== page) {
+          activePageRef.current.cleanup();
+        }
+        activePageRef.current = page;
+
+        const unscaledViewport = page.getViewport({ scale: 1 });
+        const targetCssWidth = Math.max(1, Math.round((basePageWidth * zoom) / 100));
+        const cssScale = targetCssWidth / unscaledViewport.width;
+        const cssViewport = page.getViewport({ scale: cssScale });
+        const targetCssHeight = Math.max(1, cssViewport.height);
+
+        const desiredScale = Math.max(
+          devicePixelRatio,
+          2,
+          MIN_RENDER_PIXEL_WIDTH / targetCssWidth,
+        );
+        const outputScale = Math.min(
+          desiredScale,
+          MAX_SUPERSAMPLE_RATIO,
+          MAX_CANVAS_DIMENSION / targetCssWidth,
+          MAX_CANVAS_DIMENSION / targetCssHeight,
+        );
+
+        const renderViewport = page.getViewport({ scale: cssScale * outputScale });
+        const pixelWidth = Math.max(1, Math.round(renderViewport.width));
+        const pixelHeight = Math.max(1, Math.round(renderViewport.height));
+
+        const context = canvas.getContext('2d', { alpha: false });
+        if (!context || isCancelled) return;
+
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+        canvas.style.width = `${targetCssWidth}px`;
+        canvas.style.height = `${targetCssHeight}px`;
+
+        const renderTask = page.render({
+          canvas,
+          canvasContext: context,
+          viewport: renderViewport,
+          background: '#ffffff',
+        });
+
+        renderTaskRef.current = renderTask;
+        await renderTask.promise;
+
+        if (isCancelled) return;
+
+        renderTaskRef.current = null;
+        hasRenderedOnceRef.current = true;
+        setIsPageRendering(false);
+        setIsLoaded(true);
+      } catch (error) {
+        if (isCancelled || isRenderCancelled(error)) return;
+        console.error('Failed to render resume page:', error);
+        setIsPageRendering(false);
+        setShowFallback(true);
+        setIsLoaded(true);
+      }
+    };
+
+    renderActivePage();
+
+    return () => {
+      isCancelled = true;
+      if (renderTaskRef.current) {
+        renderTaskRef.current.cancel();
+        renderTaskRef.current = null;
+      }
+    };
+  }, [pdfDocument, pageNumber, basePageWidth, zoom, devicePixelRatio, showFallback]);
+
+  // Release canvas backing memory and page resources on unmount
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    return () => {
+      if (renderTaskRef.current) {
+        renderTaskRef.current.cancel();
+        renderTaskRef.current = null;
+      }
+      if (activePageRef.current) {
+        activePageRef.current.cleanup();
+        activePageRef.current = null;
+      }
+      if (canvas) {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+    };
+  }, []);
+
+  const handleZoomOut = useCallback(() => {
     setZoom((prev) => Math.max(MIN_ZOOM, prev - ZOOM_STEP));
-  };
+  }, []);
 
-  const handleZoomIn = () => {
+  const handleZoomIn = useCallback(() => {
     setZoom((prev) => Math.min(MAX_ZOOM, prev + ZOOM_STEP));
-  };
+  }, []);
 
-  const handleResetZoom = () => {
+  const handleResetZoom = useCallback(() => {
     setZoom(100);
-  };
+  }, []);
 
-  const handlePrevPage = () => {
+  const handlePrevPage = useCallback(() => {
     setPageNumber((prev) => Math.max(1, prev - 1));
-  };
+  }, []);
 
-  const handleNextPage = () => {
+  const handleNextPage = useCallback(() => {
     setPageNumber((prev) => Math.min(numPages, prev + 1));
-  };
+  }, [numPages]);
 
-  const handleDownload = () => {
+  const handleDownload = useCallback(() => {
     const link = document.createElement('a');
     link.href = RESUME_PDF_URL;
     link.download = RESUME_DOWNLOAD_FILENAME;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-  };
-
-  const renderedWidth = basePageWidth > 0 ? Math.round((basePageWidth * zoom) / 100) : 0;
+  }, []);
 
   return (
     <div className="min-h-screen bg-background pt-20 md:pt-28 pb-24 md:pb-16">
@@ -123,144 +316,125 @@ const Resume = () => {
         </ScrollReveal>
 
         {/* Resume Viewer */}
-        <ScrollReveal delay={0.1}>
-          <div className="w-full flex justify-center">
-            <div className="relative w-full rounded-xl border border-border bg-[#111113] shadow-2xl overflow-hidden">
-              {showFallback ? (
-                <iframe
-                  src={GOOGLE_DRIVE_EMBED_URL}
-                  className="w-full h-[65vh] sm:h-[80vh] border-0 bg-[#111113]"
-                  title="Resume Viewer"
-                  allowFullScreen
-                />
-              ) : (
-                <>
-                  {/* Loading Overlay */}
-                  <div
-                    className={`absolute inset-0 z-10 bg-[#111113]/85 backdrop-blur-md transition-all duration-700 ease-out ${
-                      isLoaded ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                    }`}
-                  >
-                    <div className="flex items-center justify-center h-full w-full">
-                      <div className="text-center">
-                        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-white mx-auto mb-3"></div>
-                        <p className="text-zinc-300 text-sm font-medium">Loading resume...</p>
-                      </div>
+        <div className="w-full flex justify-center">
+          <div className="relative w-full rounded-xl border border-border bg-[#111113] shadow-2xl overflow-hidden">
+            {showFallback ? (
+              <iframe
+                src={GOOGLE_DRIVE_EMBED_URL}
+                className="w-full h-[65vh] sm:h-[80vh] border-0 bg-[#111113]"
+                title="Resume Viewer"
+                allowFullScreen
+              />
+            ) : (
+              <>
+                {/* Loading Overlay */}
+                {!isLoaded && (
+                  <div className="absolute inset-0 z-10 bg-[#111113]/90 backdrop-blur-sm flex items-center justify-center">
+                    <div className="text-center">
+                      <div className="animate-spin rounded-full h-9 w-9 border-2 border-zinc-600 border-t-white mx-auto mb-3" />
+                      <p className="text-zinc-300 text-sm font-medium">Loading resume...</p>
                     </div>
                   </div>
+                )}
 
-                  {/* Dark Scrollable Viewer Viewport */}
-                  <div
-                    ref={viewerViewportRef}
-                    className="w-full overflow-auto px-3 pt-4 pb-16 sm:px-6 sm:pt-6 sm:pb-20 min-h-[260px] sm:min-h-[420px] max-h-[75vh] flex flex-col"
-                  >
-                    <div className="m-auto w-fit">
-                      <div className="bg-white rounded-md shadow-[0_12px_36px_rgba(0,0,0,0.55)] overflow-hidden">
-                        <Document
-                          file={RESUME_PDF_URL}
-                          onLoadSuccess={onDocumentLoadSuccess}
-                          onLoadError={onDocumentLoadError}
-                          loading={
-                            <div className="flex items-center justify-center h-[220px] sm:h-[340px] w-[240px] sm:w-[480px]">
-                              <div className="text-center">
-                                <div className="animate-spin rounded-full h-9 w-9 border-b-2 border-neutral-800 mx-auto mb-3"></div>
-                                <p className="text-neutral-600 text-sm">Loading resume...</p>
-                              </div>
-                            </div>
-                          }
-                          className="flex justify-center"
-                        >
-                          {renderedWidth > 0 && (
-                            <Page
-                              pageNumber={pageNumber}
-                              width={renderedWidth}
-                              renderTextLayer={false}
-                              renderAnnotationLayer={false}
-                              className={`transition-opacity duration-500 ease-out ${
-                                isLoaded ? 'opacity-100' : 'opacity-0'
-                              }`}
-                            />
-                          )}
-                        </Document>
-                      </div>
+                {/* Dark Scrollable Viewer Viewport */}
+                <div
+                  ref={viewerViewportRef}
+                  className="w-full overflow-auto px-3 pt-4 pb-16 sm:px-6 sm:pt-6 sm:pb-20 min-h-[260px] sm:min-h-[420px] max-h-[75vh] flex flex-col"
+                >
+                  <div className="my-auto min-w-full w-fit flex justify-center">
+                    <div className="relative bg-white rounded-md shadow-[0_12px_36px_rgba(0,0,0,0.55)] overflow-hidden">
+                      <canvas
+                        ref={canvasRef}
+                        aria-label={`Resume page ${pageNumber} of ${numPages}`}
+                        className={`block select-none transition-opacity duration-200 ease-out ${
+                          isLoaded ? 'opacity-100' : 'opacity-0'
+                        }`}
+                      />
+                      {isPageRendering && (
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute top-2 right-2 h-4 w-4 rounded-full border-2 border-neutral-400 border-t-neutral-800 animate-spin"
+                        />
+                      )}
                     </div>
                   </div>
+                </div>
 
-                  {/* Custom Floating Bottom Toolbar */}
-                  <div
-                    role="toolbar"
-                    aria-label="Resume viewer controls"
-                    className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-1.5 rounded-full bg-neutral-900/90 backdrop-blur-md border border-white/15 shadow-[0_8px_30px_rgba(0,0,0,0.5)] text-zinc-200 max-w-[calc(100%-16px)] select-none"
+                {/* Custom Floating Bottom Toolbar */}
+                <div
+                  role="toolbar"
+                  aria-label="Resume viewer controls"
+                  className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-1.5 rounded-full bg-neutral-900/90 backdrop-blur-md border border-white/15 shadow-[0_8px_30px_rgba(0,0,0,0.5)] text-zinc-200 max-w-[calc(100%-16px)] select-none"
+                >
+                  <button
+                    type="button"
+                    onClick={handlePrevPage}
+                    disabled={pageNumber <= 1 || !isLoaded}
+                    aria-label="Previous page"
+                    title="Previous page"
+                    className="p-1 sm:p-1.5 rounded-full hover:bg-white/10 active:scale-95 disabled:opacity-35 disabled:pointer-events-none transition-all cursor-pointer"
                   >
-                    <button
-                      type="button"
-                      onClick={handlePrevPage}
-                      disabled={pageNumber <= 1 || !isLoaded}
-                      aria-label="Previous page"
-                      title="Previous page"
-                      className="p-1 sm:p-1.5 rounded-full hover:bg-white/10 active:scale-95 disabled:opacity-35 disabled:pointer-events-none transition-all cursor-pointer"
-                    >
-                      <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                    </button>
+                    <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  </button>
 
-                    <span
-                      aria-live="polite"
-                      className="text-[11px] sm:text-xs font-medium font-hanken tabular-nums whitespace-nowrap px-1 text-zinc-200"
-                    >
-                      Page {pageNumber} / {numPages}
-                    </span>
+                  <span
+                    aria-live="polite"
+                    className="text-[11px] sm:text-xs font-medium font-hanken tabular-nums whitespace-nowrap px-1 text-zinc-200"
+                  >
+                    Page {pageNumber} / {numPages}
+                  </span>
 
-                    <button
-                      type="button"
-                      onClick={handleNextPage}
-                      disabled={pageNumber >= numPages || !isLoaded}
-                      aria-label="Next page"
-                      title="Next page"
-                      className="p-1 sm:p-1.5 rounded-full hover:bg-white/10 active:scale-95 disabled:opacity-35 disabled:pointer-events-none transition-all cursor-pointer"
-                    >
-                      <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                    </button>
+                  <button
+                    type="button"
+                    onClick={handleNextPage}
+                    disabled={pageNumber >= numPages || !isLoaded}
+                    aria-label="Next page"
+                    title="Next page"
+                    className="p-1 sm:p-1.5 rounded-full hover:bg-white/10 active:scale-95 disabled:opacity-35 disabled:pointer-events-none transition-all cursor-pointer"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  </button>
 
-                    <div className="w-px h-4 bg-white/15 mx-0.5 shrink-0" aria-hidden="true" />
+                  <div className="w-px h-4 bg-white/15 mx-0.5 shrink-0" aria-hidden="true" />
 
-                    <button
-                      type="button"
-                      onClick={handleZoomOut}
-                      disabled={zoom <= MIN_ZOOM || !isLoaded}
-                      aria-label="Zoom out"
-                      title="Zoom out"
-                      className="p-1 sm:p-1.5 rounded-full hover:bg-white/10 active:scale-95 disabled:opacity-35 disabled:pointer-events-none transition-all cursor-pointer"
-                    >
-                      <Minus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                    </button>
+                  <button
+                    type="button"
+                    onClick={handleZoomOut}
+                    disabled={zoom <= MIN_ZOOM || !isLoaded}
+                    aria-label="Zoom out"
+                    title="Zoom out"
+                    className="p-1 sm:p-1.5 rounded-full hover:bg-white/10 active:scale-95 disabled:opacity-35 disabled:pointer-events-none transition-all cursor-pointer"
+                  >
+                    <Minus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  </button>
 
-                    <button
-                      type="button"
-                      onClick={handleResetZoom}
-                      disabled={!isLoaded}
-                      aria-label={`Zoom level ${zoom}%, click to reset`}
-                      title="Reset zoom (100%)"
-                      className="px-1.5 py-0.5 rounded-full hover:bg-white/10 text-[11px] sm:text-xs font-medium font-hanken tabular-nums whitespace-nowrap text-zinc-200 transition-colors cursor-pointer disabled:opacity-35 disabled:pointer-events-none"
-                    >
-                      {zoom}%
-                    </button>
+                  <button
+                    type="button"
+                    onClick={handleResetZoom}
+                    disabled={!isLoaded}
+                    aria-label={`Zoom level ${zoom}%, click to reset`}
+                    title="Reset zoom (100%)"
+                    className="px-1.5 py-0.5 rounded-full hover:bg-white/10 text-[11px] sm:text-xs font-medium font-hanken tabular-nums whitespace-nowrap text-zinc-200 transition-colors cursor-pointer disabled:opacity-35 disabled:pointer-events-none"
+                  >
+                    {zoom}%
+                  </button>
 
-                    <button
-                      type="button"
-                      onClick={handleZoomIn}
-                      disabled={zoom >= MAX_ZOOM || !isLoaded}
-                      aria-label="Zoom in"
-                      title="Zoom in"
-                      className="p-1 sm:p-1.5 rounded-full hover:bg-white/10 active:scale-95 disabled:opacity-35 disabled:pointer-events-none transition-all cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
+                  <button
+                    type="button"
+                    onClick={handleZoomIn}
+                    disabled={zoom >= MAX_ZOOM || !isLoaded}
+                    aria-label="Zoom in"
+                    title="Zoom in"
+                    className="p-1 sm:p-1.5 rounded-full hover:bg-white/10 active:scale-95 disabled:opacity-35 disabled:pointer-events-none transition-all cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  </button>
+                </div>
+              </>
+            )}
           </div>
-        </ScrollReveal>
+        </div>
 
         {/* Download Button */}
         <ScrollReveal delay={0.15}>
