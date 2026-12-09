@@ -35,8 +35,8 @@ async function recordOrFetchBlogView(slug: string, visitorId: string): Promise<n
 
       const isLocal = isLocalhost();
 
-      // 1. If running on localhost or already viewed in this browser, only fetch view count with GET
-      if (isLocal || alreadyViewedInBrowser) {
+      // 1. If running on localhost, already viewed in this browser, or visitorId unavailable, only fetch view count with GET
+      if (isLocal || alreadyViewedInBrowser || !visitorId) {
         try {
           const getRes = await fetch(`/api/views?slug=${encodeURIComponent(slug)}`);
           if (getRes.ok) {

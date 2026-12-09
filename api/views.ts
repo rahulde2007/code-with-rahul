@@ -1,3 +1,5 @@
+import * as crypto from 'crypto';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   type ApiRequest,
   type ApiResponse,
@@ -5,64 +7,83 @@ import {
   VISITOR_ID_REGEX,
   getAdminSupabase,
   getClientIp,
+  isLocalhostRequest,
   isRateLimited,
   parseRequestBody,
   parseRequestQuery,
 } from './_utils.js';
 
-export default async function handler(req: ApiRequest, res: ApiResponse) {
-  res.setHeader('Cache-Control', 'no-store');
+export interface ViewsHandlerDeps {
+  getSupabase?: () => SupabaseClient;
+  isRateLimitedFn?: (key: string, limit?: number, windowMs?: number) => boolean;
+}
 
-  if (req.method === 'OPTIONS') {
-    return res.status(204).json({});
+export function hashBlogVisitorId(salt: string, visitorId: string): string {
+  return crypto
+    .createHash('sha256')
+    .update(`${salt}:blog-visitor:${visitorId}`)
+    .digest('hex');
+}
+
+async function readSingleBlogViewCount(supabase: SupabaseClient, slug: string): Promise<number> {
+  const { data, error } = await supabase
+    .from('blog_views')
+    .select('view_count')
+    .eq('blog_slug', slug)
+    .maybeSingle();
+
+  if (error && error.code !== 'PGRST116') {
+    throw error;
   }
 
-  const ip = getClientIp(req);
-  if (isRateLimited(`views:${ip}`, 120, 60 * 1000)) {
-    return res.status(429).json({ error: 'Too many requests. Please try again later.' });
-  }
+  return typeof data?.view_count === 'number'
+    ? data.view_count
+    : Number(data?.view_count) || 0;
+}
 
-  let supabase;
-  try {
-    supabase = getAdminSupabase();
-  } catch (err: any) {
-    console.error('Supabase initialization error in views API:', err?.message || err);
-    return res.status(500).json({ error: 'Database service configuration error.' });
-  }
+export function createViewsHandler(deps: ViewsHandlerDeps = {}) {
+  const getSupabase = deps.getSupabase ?? getAdminSupabase;
+  const checkRateLimit = deps.isRateLimitedFn ?? isRateLimited;
 
-  // Handle GET request: read single blog viewCount or batch/all blog views
-  if (req.method === 'GET') {
-    const query = parseRequestQuery(req);
-    const slug = query.slug?.trim();
+  return async function handler(req: ApiRequest, res: ApiResponse) {
+    res.setHeader('Cache-Control', 'no-store');
 
-    if (slug) {
-      if (!SLUG_REGEX.test(slug)) {
-        return res.status(400).json({ error: 'Valid blog slug is required.' });
-      }
+    if (req.method === 'OPTIONS') {
+      return res.status(204).json({});
+    }
 
-      try {
-        const { data, error } = await supabase
-          .from('blog_views')
-          .select('view_count')
-          .eq('blog_slug', slug)
-          .maybeSingle();
+    const ip = getClientIp(req);
+    if (checkRateLimit(`views:${ip}`, 120, 60 * 1000)) {
+      return res.status(429).json({ error: 'Too many requests. Please try again later.' });
+    }
 
-        if (error) {
-          console.error('Error fetching view count in GET /api/views:', error.message || error);
-          return res.status(500).json({ error: 'Failed to fetch view count.' });
+    let supabase: SupabaseClient;
+    try {
+      supabase = getSupabase();
+    } catch (err: any) {
+      console.error('Supabase initialization error in views API:', err?.message || err);
+      return res.status(500).json({ error: 'Database service configuration error.' });
+    }
+
+    // Handle GET request: read single blog viewCount or batch/all blog views
+    if (req.method === 'GET') {
+      const query = parseRequestQuery(req);
+      const slug = query.slug?.trim();
+
+      if (slug) {
+        if (!SLUG_REGEX.test(slug)) {
+          return res.status(400).json({ error: 'Valid blog slug is required.' });
         }
 
-        const viewCount =
-          typeof data?.view_count === 'number'
-            ? data.view_count
-            : Number(data?.view_count) || 0;
-
-        return res.status(200).json({ viewCount, slug });
-      } catch (err: any) {
-        console.error('Unexpected error in GET /api/views:', err?.message || err);
-        return res.status(500).json({ error: 'Internal server error.' });
+        try {
+          const viewCount = await readSingleBlogViewCount(supabase, slug);
+          return res.status(200).json({ viewCount, slug });
+        } catch (err: any) {
+          console.error('Error fetching view count in GET /api/views:', err?.message || err);
+          return res.status(500).json({ error: 'Failed to fetch view count.' });
+        }
       }
-    } else {
+
       // Return all blog views for listing page
       try {
         const { data, error } = await supabase
@@ -92,92 +113,86 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         return res.status(500).json({ error: 'Internal server error.' });
       }
     }
-  }
 
-  // Handle POST request: increment view count for a canonical blog slug
-  if (req.method === 'POST') {
-    try {
-      const body = await parseRequestBody(req);
+    // Handle POST request: record unique view atomically using salted SHA-256 hash of visitorId
+    if (req.method === 'POST') {
+      const salt = process.env.VISITOR_HASH_SALT;
+      if (!salt) {
+        console.error('Server configuration error: VISITOR_HASH_SALT environment variable is required.');
+        return res.status(500).json({ error: 'Server security configuration error.' });
+      }
+
+      let body: Record<string, any>;
+      try {
+        body = await parseRequestBody(req);
+      } catch (parseErr: any) {
+        console.error('Error parsing request body in POST /api/views:', parseErr?.message || parseErr);
+        return res.status(400).json({ error: 'Invalid request body.' });
+      }
+
       const rawSlug = body.slug;
       const slug = typeof rawSlug === 'string' ? rawSlug.trim() : '';
-
-      const rawVisitorId = body.visitorId;
-      const visitorId = typeof rawVisitorId === 'string' ? rawVisitorId.trim() : '';
 
       if (!slug || !SLUG_REGEX.test(slug)) {
         return res.status(400).json({ error: 'Valid blog slug is required.' });
       }
 
-      let shouldIncrement = true;
+      const isLocal =
+        isLocalhostRequest(req) ||
+        ip === '127.0.0.1' ||
+        ip === '::1' ||
+        ip === '::ffff:127.0.0.1';
 
-      // If visitorId is provided, check blog_view_visitors table to avoid duplicate increments
-      if (visitorId && VISITOR_ID_REGEX.test(visitorId)) {
-        const { error: visitorError } = await supabase
-          .from('blog_view_visitors')
-          .insert({
-            blog_slug: slug,
-            visitor_id: visitorId,
-          });
-
-        if (visitorError) {
-          // 23505 = duplicate key violation (same visitor already recorded for this slug)
-          if (visitorError.code === '23505') {
-            shouldIncrement = false;
-          } else if (visitorError.code === 'PGRST205' || visitorError.code === '42P01') {
-            // Table blog_view_visitors does not exist yet; gracefully allow increment
-            shouldIncrement = true;
-          } else {
-            console.warn('Notice from blog_view_visitors table insert:', visitorError.message || visitorError);
-          }
+      if (isLocal) {
+        try {
+          const viewCount = await readSingleBlogViewCount(supabase, slug);
+          return res.status(200).json({ viewCount, slug });
+        } catch (err: any) {
+          console.error('Error reading view count on localhost:', err?.message || err);
+          return res.status(500).json({ error: 'Failed to fetch view count.' });
         }
       }
 
-      // Fetch current view count from blog_views
-      const { data: existingData, error: fetchError } = await supabase
-        .from('blog_views')
-        .select('view_count')
-        .eq('blog_slug', slug)
-        .maybeSingle();
+      const rawVisitorId = body.visitorId;
+      const visitorId = typeof rawVisitorId === 'string' ? rawVisitorId.trim() : '';
 
-      if (fetchError && fetchError.code !== 'PGRST116') {
-        console.error('Error querying blog_views in POST /api/views:', fetchError.message || fetchError);
-        return res.status(500).json({ error: 'Failed to read blog views.' });
+      if (!visitorId || !VISITOR_ID_REGEX.test(visitorId)) {
+        return res.status(400).json({ error: 'Valid visitorId is required.' });
       }
 
-      const currentCount =
-        typeof existingData?.view_count === 'number'
-          ? existingData.view_count
-          : Number(existingData?.view_count) || 0;
+      const visitorHash = hashBlogVisitorId(salt, visitorId);
 
-      if (!shouldIncrement) {
-        // Visitor already recorded; return current view count without incrementing
-        return res.status(200).json({ viewCount: currentCount, slug });
+      try {
+        const { data: rpcData, error: rpcError } = await supabase.rpc('record_blog_view', {
+          blog_slug_input: slug,
+          visitor_hash_input: visitorHash,
+        });
+
+        if (rpcError) {
+          console.error('Error recording blog view via RPC:', rpcError.message || rpcError);
+          return res.status(500).json({ error: 'Failed to record blog view.' });
+        }
+
+        const rawCount = Array.isArray(rpcData)
+          ? rpcData[0]?.viewCount
+          : (rpcData as Record<string, unknown> | null)?.viewCount;
+        const viewCount = typeof rawCount === 'number' ? rawCount : Number(rawCount);
+
+        if (!Number.isFinite(viewCount)) {
+          console.error('Invalid viewCount returned by record_blog_view RPC:', rpcData);
+          return res.status(500).json({ error: 'Failed to record blog view.' });
+        }
+
+        return res.status(200).json({ viewCount, slug });
+      } catch (err: any) {
+        console.error('Unexpected error in POST /api/views:', err?.message || err);
+        return res.status(500).json({ error: 'Internal server error.' });
       }
-
-      const nextCount = currentCount + 1;
-
-      const { error: upsertError } = await supabase
-        .from('blog_views')
-        .upsert(
-          {
-            blog_slug: slug,
-            view_count: nextCount,
-          },
-          { onConflict: 'blog_slug' }
-        );
-
-      if (upsertError) {
-        console.error('Error upserting blog_views in POST /api/views:', upsertError.message || upsertError);
-        return res.status(500).json({ error: 'Failed to update view count.' });
-      }
-
-      return res.status(200).json({ viewCount: nextCount, slug });
-    } catch (err: any) {
-      console.error('Unexpected error in POST /api/views:', err?.message || err);
-      return res.status(500).json({ error: 'Internal server error.' });
     }
-  }
 
-  res.setHeader('Allow', 'GET, POST, OPTIONS');
-  return res.status(405).json({ error: 'Method Not Allowed' });
+    res.setHeader('Allow', 'GET, POST, OPTIONS');
+    return res.status(405).json({ error: 'Method Not Allowed' });
+  };
 }
+
+export default createViewsHandler();
