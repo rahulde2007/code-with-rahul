@@ -33,44 +33,98 @@ ON CONFLICT (id) DO NOTHING;
 ALTER TABLE public.site_visitors ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.site_stats ENABLE ROW LEVEL SECURITY;
 
--- Atomic RPC function to record a visit safely without race conditions
-CREATE OR REPLACE FUNCTION public.record_site_visit(visitor_id_input TEXT)
+-- Replace previous 1-arg signature cleanly so PostgREST resolves the updated RPC unambiguously
+DROP FUNCTION IF EXISTS public.record_site_visit(TEXT);
+
+-- Atomic RPC function to record a visit safely without race conditions.
+-- Uses canonical salted visitor_id_input, and backfills legacy IP/UA hashes without recounting.
+CREATE OR REPLACE FUNCTION public.record_site_visit(
+  visitor_id_input TEXT,
+  legacy_visitor_id_input TEXT DEFAULT NULL
+)
 RETURNS JSON
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public
 AS $$
 DECLARE
-  v_inserted BOOLEAN := false;
+  v_inserted INT := 0;
   v_new_count INT := 0;
 BEGIN
-  -- 1. Try to record visitor atomically
+  -- Serialize concurrent requests for the same canonical visitor hash
+  PERFORM pg_advisory_xact_lock(hashtext(visitor_id_input));
+
+  -- 1. Already recorded under canonical visitor hash
+  IF EXISTS (
+    SELECT 1 FROM public.site_visitors WHERE visitor_id = visitor_id_input
+  ) THEN
+    SELECT COALESCE(visitor_count, 0) INTO v_new_count
+    FROM public.site_stats
+    WHERE id = 1;
+
+    RETURN json_build_object(
+      'success', true,
+      'isNewVisitor', false,
+      'visitorCount', COALESCE(v_new_count, 0)
+    );
+  END IF;
+
+  -- 2. Legacy transition backfill: if old IP/UA hash exists, link canonical hash without incrementing
+  IF legacy_visitor_id_input IS NOT NULL
+     AND legacy_visitor_id_input <> ''
+     AND EXISTS (
+       SELECT 1 FROM public.site_visitors WHERE visitor_id = legacy_visitor_id_input
+     ) THEN
+    INSERT INTO public.site_visitors (visitor_id)
+    VALUES (visitor_id_input)
+    ON CONFLICT (visitor_id) DO NOTHING;
+
+    SELECT COALESCE(visitor_count, 0) INTO v_new_count
+    FROM public.site_stats
+    WHERE id = 1;
+
+    RETURN json_build_object(
+      'success', true,
+      'isNewVisitor', false,
+      'visitorCount', COALESCE(v_new_count, 0)
+    );
+  END IF;
+
+  -- 3. Brand new visitor: insert atomically and increment visitor_count by 1
   INSERT INTO public.site_visitors (visitor_id)
   VALUES (visitor_id_input)
   ON CONFLICT (visitor_id) DO NOTHING;
 
   GET DIAGNOSTICS v_inserted = ROW_COUNT;
 
-  IF v_inserted THEN
-    -- 2. New visitor: increment visitor_count atomically
+  IF v_inserted > 0 THEN
     INSERT INTO public.site_stats (id, visitor_count)
     VALUES (1, 1)
     ON CONFLICT (id)
     DO UPDATE SET visitor_count = public.site_stats.visitor_count + 1
     RETURNING visitor_count INTO v_new_count;
 
-    RETURN json_build_object('success', true, 'isNewVisitor', true, 'visitorCount', v_new_count);
+    RETURN json_build_object(
+      'success', true,
+      'isNewVisitor', true,
+      'visitorCount', v_new_count
+    );
   ELSE
-    -- 3. Returning visitor: return current count without incrementing
     SELECT COALESCE(visitor_count, 0) INTO v_new_count
     FROM public.site_stats
     WHERE id = 1;
 
-    RETURN json_build_object('success', true, 'isNewVisitor', false, 'visitorCount', v_new_count);
+    RETURN json_build_object(
+      'success', true,
+      'isNewVisitor', false,
+      'visitorCount', COALESCE(v_new_count, 0)
+    );
   END IF;
 END;
 $$;
 
--- Grant execution permissions
-GRANT EXECUTE ON FUNCTION public.record_site_visit(TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.record_site_visit(TEXT) TO anon;
-GRANT EXECUTE ON FUNCTION public.record_site_visit(TEXT) TO authenticated;
+-- Restrict RPC execution to service_role only (server-side API enforces salt, validation, and rate limiting)
+REVOKE ALL ON FUNCTION public.record_site_visit(TEXT, TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.record_site_visit(TEXT, TEXT) FROM anon;
+REVOKE ALL ON FUNCTION public.record_site_visit(TEXT, TEXT) FROM authenticated;
+GRANT EXECUTE ON FUNCTION public.record_site_visit(TEXT, TEXT) TO service_role;

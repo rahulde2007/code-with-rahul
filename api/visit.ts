@@ -1,4 +1,5 @@
 import * as crypto from 'crypto';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   type ApiRequest,
   type ApiResponse,
@@ -10,227 +11,153 @@ import {
   parseRequestBody,
 } from './_utils.js';
 
-export default async function handler(req: ApiRequest, res: ApiResponse) {
-  res.setHeader('Cache-Control', 'no-store');
+export interface VisitHandlerDeps {
+  getSupabase?: () => SupabaseClient;
+  isRateLimitedFn?: (key: string, limit?: number, windowMs?: number) => boolean;
+}
 
-  if (req.method === 'OPTIONS') {
-    return res.status(204).json({});
+export function hashVisitorId(salt: string, visitorId: string): string {
+  return crypto
+    .createHash('sha256')
+    .update(`${salt}:visitor:${visitorId}`)
+    .digest('hex');
+}
+
+export function hashLegacyVisitor(salt: string, clientIp: string, userAgent: string): string {
+  return crypto
+    .createHash('sha256')
+    .update(`${salt}:${clientIp}:${userAgent}`)
+    .digest('hex');
+}
+
+async function readCurrentVisitorCount(supabase: SupabaseClient): Promise<number> {
+  const { data, error } = await supabase
+    .from('site_stats')
+    .select('visitor_count')
+    .eq('id', 1)
+    .maybeSingle();
+
+  if (error && error.code !== 'PGRST116') {
+    throw error;
   }
 
-  const ip = getClientIp(req);
-  if (isRateLimited(`visit:${ip}`, 30, 60 * 1000)) {
-    return res.status(429).json({ error: 'Too many requests. Please try again later.' });
-  }
+  return typeof data?.visitor_count === 'number'
+    ? data.visitor_count
+    : Number(data?.visitor_count) || 0;
+}
 
-  let supabase;
-  try {
-    supabase = getAdminSupabase();
-  } catch (err: any) {
-    console.error('Supabase initialization error in visit API:', err?.message || err);
-    return res.status(500).json({ error: 'Database service configuration error.' });
-  }
+export function createVisitHandler(deps: VisitHandlerDeps = {}) {
+  const getSupabase = deps.getSupabase ?? getAdminSupabase;
+  const checkRateLimit = deps.isRateLimitedFn ?? isRateLimited;
 
-  // Handle GET request: only read site_stats.visitor_count and return { visitorCount }
-  if (req.method === 'GET') {
+  return async function handler(req: ApiRequest, res: ApiResponse) {
+    res.setHeader('Cache-Control', 'no-store');
+
+    if (req.method === 'OPTIONS') {
+      return res.status(204).json({});
+    }
+
+    const ip = getClientIp(req);
+    if (checkRateLimit(`visit:${ip}`, 30, 60 * 1000)) {
+      return res.status(429).json({ error: 'Too many requests. Please try again later.' });
+    }
+
+    let supabase: SupabaseClient;
     try {
-      const { data, error } = await supabase
-        .from('site_stats')
-        .select('visitor_count')
-        .eq('id', 1)
-        .maybeSingle();
+      supabase = getSupabase();
+    } catch (err: any) {
+      console.error('Supabase initialization error in visit API:', err?.message || err);
+      return res.status(500).json({ error: 'Database service configuration error.' });
+    }
 
-      if (error && error.code !== 'PGRST116') {
-        console.error('Error fetching visitor count in GET /api/visit:', error.message || error);
+    // Handle GET request: only read site_stats.visitor_count and return { visitorCount }
+    if (req.method === 'GET') {
+      try {
+        const count = await readCurrentVisitorCount(supabase);
+        return res.status(200).json({ visitorCount: count });
+      } catch (err: any) {
+        console.error('Error fetching visitor count in GET /api/visit:', err?.message || err);
         return res.status(500).json({ error: 'Failed to fetch visitor count.' });
       }
-
-      const count =
-        typeof data?.visitor_count === 'number'
-          ? data.visitor_count
-          : Number(data?.visitor_count) || 0;
-
-      return res.status(200).json({ visitorCount: count });
-    } catch (err: any) {
-      console.error('Unexpected error in GET /api/visit:', err?.message || err);
-      return res.status(500).json({ error: 'Internal server error.' });
-    }
-  }
-
-  // Handle POST request: record visitor via salted SHA-256 hash and update count
-  if (req.method === 'POST') {
-    // 1. Require VISITOR_HASH_SALT environment variable (no fallback string)
-    const salt = process.env.VISITOR_HASH_SALT;
-    if (!salt) {
-      console.error('Server configuration error: VISITOR_HASH_SALT environment variable is required.');
-      return res.status(500).json({ error: 'Server security configuration error.' });
     }
 
-    const clientIp = ip;
-
-    // 2. Localhost guard: do not record visits on localhost
-    const isLocal =
-      isLocalhostRequest(req) ||
-      clientIp === '127.0.0.1' ||
-      clientIp === '::1' ||
-      clientIp === '::ffff:127.0.0.1';
-
-    if (isLocal) {
-      const { data: currentStats } = await supabase
-        .from('site_stats')
-        .select('visitor_count')
-        .eq('id', 1)
-        .maybeSingle();
-
-      const count =
-        typeof currentStats?.visitor_count === 'number'
-          ? currentStats.visitor_count
-          : Number(currentStats?.visitor_count) || 0;
-
-      return res.status(200).json({ visitorCount: count });
-    }
-
-    // 3. Extract User-Agent and create salted SHA-256 hash (never persist raw IP or User-Agent)
-    const rawUa = req.headers?.['user-agent'];
-    const userAgent = Array.isArray(rawUa) ? rawUa[0] : (typeof rawUa === 'string' ? rawUa : '');
-
-    const hash = crypto
-      .createHash('sha256')
-      .update(`${salt}:${clientIp}:${userAgent}`)
-      .digest('hex');
-
-    // 4. Parse request body to check incoming localStorage visitorId
-    let body: any;
-    try {
-      body = await parseRequestBody(req);
-    } catch (parseErr: any) {
-      console.error('Error parsing request body in POST /api/visit:', parseErr?.message || parseErr);
-      return res.status(400).json({ error: 'Invalid request body.' });
-    }
-
-    const rawBodyVisitorId = body?.visitorId;
-    const bodyVisitorId = typeof rawBodyVisitorId === 'string' ? rawBodyVisitorId.trim() : '';
-
-    try {
-      // 5. Dual check: verify if either the IP hash or the localStorage ID has already visited
-      const idsToCheck = [hash];
-      if (bodyVisitorId && VISITOR_ID_REGEX.test(bodyVisitorId) && bodyVisitorId !== hash) {
-        idsToCheck.push(bodyVisitorId);
+    // Handle POST request: record visitor atomically using salted SHA-256 hash of persistent visitorId
+    if (req.method === 'POST') {
+      const salt = process.env.VISITOR_HASH_SALT;
+      if (!salt) {
+        console.error('Server configuration error: VISITOR_HASH_SALT environment variable is required.');
+        return res.status(500).json({ error: 'Server security configuration error.' });
       }
 
-      const { data: existingVisitor, error: checkError } = await supabase
-        .from('site_visitors')
-        .select('visitor_id')
-        .in('visitor_id', idsToCheck)
-        .limit(1)
-        .maybeSingle();
+      const isLocal =
+        isLocalhostRequest(req) ||
+        ip === '127.0.0.1' ||
+        ip === '::1' ||
+        ip === '::ffff:127.0.0.1';
 
-      if (checkError && checkError.code !== 'PGRST116') {
-        console.error('Error checking existing visitor in POST /api/visit:', checkError);
-        return res.status(500).json({ error: 'Database service error.' });
-      }
-
-      if (existingVisitor) {
-        // Returning visitor: do not increment count, read and return current visitor_count
-        const { data: currentStats, error: statsError } = await supabase
-          .from('site_stats')
-          .select('visitor_count')
-          .eq('id', 1)
-          .maybeSingle();
-
-        if (statsError && statsError.code !== 'PGRST116') {
-          console.error('Error fetching site_stats for returning visitor:', statsError);
+      if (isLocal) {
+        try {
+          const count = await readCurrentVisitorCount(supabase);
+          return res.status(200).json({ visitorCount: count });
+        } catch (err: any) {
+          console.error('Error fetching visitor count on localhost:', err?.message || err);
           return res.status(500).json({ error: 'Failed to fetch visitor count.' });
         }
-
-        const count =
-          typeof currentStats?.visitor_count === 'number'
-            ? currentStats.visitor_count
-            : Number(currentStats?.visitor_count) || 0;
-
-        return res.status(200).json({ visitorCount: count });
       }
 
-      // 6. Insert salted hash as visitor ID into site_visitors table
-      const { error: insertError } = await supabase
-        .from('site_visitors')
-        .insert({ visitor_id: hash });
+      let body: Record<string, any>;
+      try {
+        body = await parseRequestBody(req);
+      } catch (parseErr: any) {
+        console.error('Error parsing request body in POST /api/visit:', parseErr?.message || parseErr);
+        return res.status(400).json({ error: 'Invalid request body.' });
+      }
 
-      if (insertError) {
-        // 23505 = duplicate key violation (concurrent insert)
-        if (
-          insertError.code === '23505' ||
-          insertError.message?.includes('duplicate key') ||
-          insertError.message?.includes('unique constraint')
-        ) {
-          // Returning visitor: do not increment count
-          const { data: currentStats, error: statsError } = await supabase
-            .from('site_stats')
-            .select('visitor_count')
-            .eq('id', 1)
-            .maybeSingle();
+      const rawBodyVisitorId = body?.visitorId;
+      const visitorId = typeof rawBodyVisitorId === 'string' ? rawBodyVisitorId.trim() : '';
 
-          if (statsError && statsError.code !== 'PGRST116') {
-            console.error('Error fetching site_stats after duplicate insert:', statsError);
-            return res.status(500).json({ error: 'Failed to fetch visitor count.' });
-          }
+      if (!visitorId || !VISITOR_ID_REGEX.test(visitorId)) {
+        return res.status(400).json({ error: 'Invalid or missing visitorId.' });
+      }
 
-          const count =
-            typeof currentStats?.visitor_count === 'number'
-              ? currentStats.visitor_count
-              : Number(currentStats?.visitor_count) || 0;
+      const visitorHash = hashVisitorId(salt, visitorId);
 
-          return res.status(200).json({ visitorCount: count });
+      // Compute legacy IP/User-Agent hash in memory only for transition backfill; never persisted as a new ID
+      const rawUa = req.headers?.['user-agent'];
+      const userAgent = Array.isArray(rawUa) ? rawUa[0] : (typeof rawUa === 'string' ? rawUa : '');
+      const legacyHash = hashLegacyVisitor(salt, ip, userAgent);
+
+      try {
+        const { data: rpcData, error: rpcError } = await supabase.rpc('record_site_visit', {
+          visitor_id_input: visitorHash,
+          legacy_visitor_id_input: legacyHash,
+        });
+
+        if (rpcError) {
+          console.error('Error recording site visit via RPC:', rpcError.message || rpcError);
+          return res.status(500).json({ error: 'Failed to record site visit.' });
         }
 
-        console.error('Error inserting into site_visitors:', insertError);
-        return res.status(500).json({ error: 'Failed to record site visitor.' });
+        const rawCount = Array.isArray(rpcData)
+          ? rpcData[0]?.visitorCount
+          : (rpcData as Record<string, unknown> | null)?.visitorCount;
+        const count = typeof rawCount === 'number' ? rawCount : Number(rawCount);
+
+        if (!Number.isFinite(count)) {
+          console.error('Invalid visitorCount returned by record_site_visit RPC:', rpcData);
+          return res.status(500).json({ error: 'Failed to record site visit.' });
+        }
+
+        return res.status(200).json({ visitorCount: count });
+      } catch (err: any) {
+        console.error('Unexpected error in POST /api/visit:', err?.message || err);
+        return res.status(500).json({ error: 'Internal server error.' });
       }
-
-      // 7. Insert succeeded (brand new visitor): increment site_stats.visitor_count +1
-      const { data: currentStats, error: fetchStatsError } = await supabase
-        .from('site_stats')
-        .select('visitor_count')
-        .eq('id', 1)
-        .maybeSingle();
-
-      if (fetchStatsError && fetchStatsError.code !== 'PGRST116') {
-        console.error('Error fetching site_stats before increment in POST /api/visit:', fetchStatsError);
-        return res.status(500).json({ error: 'Failed to fetch visitor count.' });
-      }
-
-      const currentCount =
-        typeof currentStats?.visitor_count === 'number'
-          ? currentStats.visitor_count
-          : Number(currentStats?.visitor_count) || 0;
-
-      const nextCount = currentCount + 1;
-
-      const { data: updatedStats, error: updateError } = await supabase
-        .from('site_stats')
-        .upsert(
-          { id: 1, visitor_count: nextCount },
-          { onConflict: 'id' }
-        )
-        .select('visitor_count')
-        .single();
-
-      if (updateError) {
-        console.error('Error updating site_stats visitor_count in POST /api/visit:', updateError);
-        return res.status(500).json({ error: 'Failed to update visitor count.' });
-      }
-
-      const finalCount =
-        typeof updatedStats?.visitor_count === 'number'
-          ? updatedStats.visitor_count
-          : nextCount;
-
-      return res.status(200).json({ visitorCount: finalCount });
-    } catch (err: any) {
-      console.error('Unexpected error in POST /api/visit:', err?.message || err);
-      return res.status(500).json({ error: 'Internal server error.' });
     }
-  }
 
-  res.setHeader('Allow', 'GET, POST, OPTIONS');
-  return res.status(405).json({ error: 'Method Not Allowed' });
+    res.setHeader('Allow', 'GET, POST, OPTIONS');
+    return res.status(405).json({ error: 'Method Not Allowed' });
+  };
 }
+
+export default createVisitHandler();

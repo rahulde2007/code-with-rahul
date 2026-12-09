@@ -1,4 +1,5 @@
 const VISITOR_ID_KEY = 'blog_visitor_id';
+const VISITOR_ID_PATTERN = /^[a-zA-Z0-9_-]{8,64}$/;
 
 let moduleVisitorId: string | null = null;
 
@@ -60,7 +61,7 @@ export function getVisitorId(): string {
   // 2. Try localStorage first
   try {
     const stored = localStorage.getItem(VISITOR_ID_KEY);
-    if (stored && stored.trim().length > 0) {
+    if (stored && VISITOR_ID_PATTERN.test(stored.trim())) {
       id = stored.trim();
     }
   } catch {
@@ -71,7 +72,7 @@ export function getVisitorId(): string {
   if (!id) {
     try {
       const cookieVal = getCookie(VISITOR_ID_KEY);
-      if (cookieVal && cookieVal.trim().length > 0) {
+      if (cookieVal && VISITOR_ID_PATTERN.test(cookieVal.trim())) {
         id = cookieVal.trim();
       }
     } catch {
