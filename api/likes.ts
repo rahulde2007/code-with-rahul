@@ -1,3 +1,5 @@
+import * as crypto from 'crypto';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   type ApiRequest,
   type ApiResponse,
@@ -5,90 +7,142 @@ import {
   VISITOR_ID_REGEX,
   getAdminSupabase,
   getClientIp,
+  isLocalhostRequest,
   isRateLimited,
   parseRequestBody,
   parseRequestQuery,
 } from './_utils.js';
 
-export default async function handler(req: ApiRequest, res: ApiResponse) {
-  res.setHeader('Cache-Control', 'no-store');
+export interface LikesHandlerDeps {
+  getSupabase?: () => SupabaseClient;
+  isRateLimitedFn?: (key: string, limit?: number, windowMs?: number) => boolean;
+}
 
-  if (req.method === 'OPTIONS') {
-    return res.status(204).json({});
+export function hashLikeVisitorId(salt: string, visitorId: string): string {
+  return crypto
+    .createHash('sha256')
+    .update(`${salt}:post-like:${visitorId}`)
+    .digest('hex');
+}
+
+async function readPostLikeCount(supabase: SupabaseClient, slug: string): Promise<number> {
+  const { data, error } = await supabase
+    .from('post_likes')
+    .select('like_count')
+    .eq('post_slug', slug)
+    .maybeSingle();
+
+  if (error && error.code !== 'PGRST116') {
+    throw error;
   }
 
-  const ip = getClientIp(req);
+  return typeof data?.like_count === 'number'
+    ? data.like_count
+    : Number(data?.like_count) || 0;
+}
 
-  // Rate limiting check: 60 requests per minute per IP
-  if (isRateLimited(`likes:${ip}`, 60, 60 * 1000)) {
-    return res.status(429).json({
-      error: 'Too many requests. Please try again later.',
-    });
-  }
+export function createLikesHandler(deps: LikesHandlerDeps = {}) {
+  const getSupabase = deps.getSupabase ?? getAdminSupabase;
+  const checkRateLimit = deps.isRateLimitedFn ?? isRateLimited;
 
-  let supabase;
-  try {
-    supabase = getAdminSupabase();
-  } catch (err: any) {
-    console.error('Supabase initialization error in likes API:', err?.message || err);
-    return res.status(500).json({ error: 'Database service configuration error.' });
-  }
+  return async function handler(req: ApiRequest, res: ApiResponse) {
+    res.setHeader('Cache-Control', 'no-store');
 
-  // Handle GET request: return like count and whether visitor has liked
-  if (req.method === 'GET') {
-    const query = parseRequestQuery(req);
-    const slug = query.slug?.trim();
-    const visitorId = query.visitorId?.trim();
-
-    if (!slug || !SLUG_REGEX.test(slug)) {
-      return res.status(400).json({ error: 'Valid post slug is required.' });
+    if (req.method === 'OPTIONS') {
+      return res.status(204).json({});
     }
 
-    try {
-      const [likeResult, visitorResult] = await Promise.all([
-        supabase
-          .from('post_likes')
-          .select('like_count')
-          .eq('post_slug', slug)
-          .maybeSingle(),
-        visitorId && VISITOR_ID_REGEX.test(visitorId)
-          ? supabase
-              .from('post_like_visitors')
-              .select('visitor_id')
-              .eq('post_slug', slug)
-              .eq('visitor_id', visitorId)
-              .maybeSingle()
-          : Promise.resolve({ data: null, error: null }),
-      ]);
-
-      if (likeResult.error) {
-        console.error('Error fetching post likes in GET /api/likes:', likeResult.error);
-        return res.status(500).json({ error: 'Failed to fetch like count.' });
-      }
-
-      if (visitorResult.error) {
-        console.error('Error checking visitor like status in GET /api/likes:', visitorResult.error);
-      }
-
-      const rawCount = likeResult.data?.like_count;
-      const count = typeof rawCount === 'number' ? rawCount : Number(rawCount) || 0;
-      const hasLiked = Boolean(visitorResult.data?.visitor_id);
-
-      return res.status(200).json({
-        likeCount: count,
-        like_count: count,
-        hasLiked,
+    const ip = getClientIp(req);
+    if (checkRateLimit(`likes:${ip}`, 60, 60 * 1000)) {
+      return res.status(429).json({
+        error: 'Too many requests. Please try again later.',
       });
-    } catch (error: any) {
-      console.error('Unexpected error in GET /api/likes:', error?.message || error);
-      return res.status(500).json({ error: 'Internal server error.' });
     }
-  }
 
-  // Handle POST request: record like and increment count atomically
-  if (req.method === 'POST') {
+    let supabase: SupabaseClient;
     try {
-      const body = await parseRequestBody(req);
+      supabase = getSupabase();
+    } catch (err: any) {
+      console.error('Supabase initialization error in likes API:', err?.message || err);
+      return res.status(500).json({ error: 'Database service configuration error.' });
+    }
+
+    // Handle GET request: return like count and whether visitor has liked
+    if (req.method === 'GET') {
+      const query = parseRequestQuery(req);
+      const slug = query.slug?.trim();
+      const visitorId = query.visitorId?.trim();
+
+      if (!slug || !SLUG_REGEX.test(slug)) {
+        return res.status(400).json({ error: 'Valid post slug is required.' });
+      }
+
+      const salt = process.env.VISITOR_HASH_SALT;
+      const validVisitor = Boolean(visitorId && VISITOR_ID_REGEX.test(visitorId));
+      const idsToCheck = validVisitor
+        ? salt
+          ? [hashLikeVisitorId(salt, visitorId!), visitorId!]
+          : [visitorId!]
+        : [];
+
+      try {
+        const [likeResult, visitorResult] = await Promise.all([
+          supabase
+            .from('post_likes')
+            .select('like_count')
+            .eq('post_slug', slug)
+            .maybeSingle(),
+          idsToCheck.length > 0
+            ? supabase
+                .from('post_like_visitors')
+                .select('visitor_id')
+                .eq('post_slug', slug)
+                .in('visitor_id', idsToCheck)
+                .limit(1)
+                .maybeSingle()
+            : Promise.resolve({ data: null, error: null }),
+        ]);
+
+        if (likeResult.error) {
+          console.error('Error fetching post likes in GET /api/likes:', likeResult.error);
+          return res.status(500).json({ error: 'Failed to fetch like count.' });
+        }
+
+        if (visitorResult.error) {
+          console.error('Error checking visitor like status in GET /api/likes:', visitorResult.error);
+        }
+
+        const rawCount = likeResult.data?.like_count;
+        const count = typeof rawCount === 'number' ? rawCount : Number(rawCount) || 0;
+        const hasLiked = Boolean(visitorResult.data?.visitor_id);
+
+        return res.status(200).json({
+          likeCount: count,
+          like_count: count,
+          hasLiked,
+        });
+      } catch (error: any) {
+        console.error('Unexpected error in GET /api/likes:', error?.message || error);
+        return res.status(500).json({ error: 'Internal server error.' });
+      }
+    }
+
+    // Handle POST request: record like and increment count atomically via RPC
+    if (req.method === 'POST') {
+      const salt = process.env.VISITOR_HASH_SALT;
+      if (!salt) {
+        console.error('Server configuration error: VISITOR_HASH_SALT environment variable is required.');
+        return res.status(500).json({ error: 'Server security configuration error.' });
+      }
+
+      let body: Record<string, any>;
+      try {
+        body = await parseRequestBody(req);
+      } catch (parseErr: any) {
+        console.error('Error parsing request body in POST /api/likes:', parseErr?.message || parseErr);
+        return res.status(400).json({ error: 'Invalid request body.' });
+      }
+
       const rawSlug = body.slug;
       const slug = typeof rawSlug === 'string' ? rawSlug.trim() : '';
 
@@ -103,84 +157,68 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         return res.status(400).json({ error: 'Valid visitorId is required.' });
       }
 
-      // Try inserting into post_like_visitors (primary key (post_slug, visitor_id))
-      const { error: insertError } = await supabase
-        .from('post_like_visitors')
-        .insert({ post_slug: slug, visitor_id: visitorId });
+      const isLocal =
+        isLocalhostRequest(req) ||
+        ip === '127.0.0.1' ||
+        ip === '::1' ||
+        ip === '::ffff:127.0.0.1';
 
-      if (insertError) {
-        // Code 23505 is PostgreSQL unique constraint violation: already liked!
-        if (insertError.code === '23505') {
-          const { data: currentData, error: readError } = await supabase
-            .from('post_likes')
-            .select('like_count')
-            .eq('post_slug', slug)
-            .maybeSingle();
-
-          if (readError && readError.code !== 'PGRST116') {
-            console.error('Error reading post_likes after duplicate insert:', readError);
-          }
-
-          const rawCount = currentData?.like_count;
-          const count = typeof rawCount === 'number' ? rawCount : Number(rawCount) || 0;
-
+      if (isLocal) {
+        try {
+          const count = await readPostLikeCount(supabase, slug);
           return res.status(200).json({
             success: true,
-            alreadyLiked: true,
+            alreadyLiked: false,
             likeCount: count,
             like_count: count,
           });
+        } catch (err: any) {
+          console.error('Error reading post likes on localhost:', err?.message || err);
+          return res.status(500).json({ error: 'Failed to fetch like count.' });
+        }
+      }
+
+      const visitorHash = hashLikeVisitorId(salt, visitorId);
+
+      try {
+        const { data: rpcData, error: rpcError } = await supabase.rpc('increment_like', {
+          slug_input: slug,
+          visitor_hash_input: visitorHash,
+          legacy_visitor_id_input: visitorId,
+        });
+
+        if (rpcError) {
+          console.error('Error recording like via increment_like RPC:', rpcError.message || rpcError);
+          return res.status(500).json({ error: 'Failed to record like.' });
         }
 
-        console.error('Error inserting into post_like_visitors in POST /api/likes:', insertError);
-        return res.status(500).json({ error: 'Failed to record like.' });
+        const payload = Array.isArray(rpcData)
+          ? (rpcData[0] as Record<string, unknown> | undefined)
+          : (rpcData as Record<string, unknown> | null);
+        const rawCount = payload?.like_count ?? payload?.likeCount;
+        const count = typeof rawCount === 'number' ? rawCount : Number(rawCount);
+
+        if (!Number.isFinite(count)) {
+          console.error('Invalid like_count returned by increment_like RPC:', rpcData);
+          return res.status(500).json({ error: 'Failed to record like.' });
+        }
+
+        const alreadyLiked = Boolean(payload?.alreadyLiked);
+        return res.status(200).json({
+          success: true,
+          alreadyLiked,
+          likeCount: count,
+          like_count: count,
+        });
+      } catch (error: any) {
+        console.error('Unexpected error in POST /api/likes:', error?.message || error);
+        return res.status(500).json({ error: 'Internal server error.' });
       }
-
-      // New visitor like recorded! Increment post_likes.like_count
-      const { data: existingLike, error: fetchError } = await supabase
-        .from('post_likes')
-        .select('like_count')
-        .eq('post_slug', slug)
-        .maybeSingle();
-
-      if (fetchError && fetchError.code !== 'PGRST116') {
-        console.error('Error reading post_likes in POST /api/likes:', fetchError);
-        return res.status(500).json({ error: 'Failed to read like count.' });
-      }
-
-      const currentCount = typeof existingLike?.like_count === 'number'
-        ? existingLike.like_count
-        : Number(existingLike?.like_count) || 0;
-
-      const nextCount = currentCount + 1;
-
-      const { data: updatedLike, error: updateError } = await supabase
-        .from('post_likes')
-        .upsert(
-          { post_slug: slug, like_count: nextCount },
-          { onConflict: 'post_slug' }
-        )
-        .select('like_count')
-        .single();
-
-      if (updateError) {
-        console.error('Error updating post_likes in POST /api/likes:', updateError);
-        return res.status(500).json({ error: 'Failed to update like count.' });
-      }
-
-      const finalCount = updatedLike?.like_count ?? nextCount;
-      return res.status(200).json({
-        success: true,
-        alreadyLiked: false,
-        likeCount: finalCount,
-        like_count: finalCount,
-      });
-    } catch (error: any) {
-      console.error('Unexpected error in POST /api/likes:', error?.message || error);
-      return res.status(500).json({ error: 'Internal server error.' });
     }
-  }
 
-  res.setHeader('Allow', 'GET, POST, OPTIONS');
-  return res.status(405).json({ error: 'Method Not Allowed' });
+    res.setHeader('Allow', 'GET, POST, OPTIONS');
+    return res.status(405).json({ error: 'Method Not Allowed' });
+  };
 }
+
+export default createLikesHandler();

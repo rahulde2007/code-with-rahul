@@ -1,25 +1,78 @@
 -- Supabase SQL Function for Atomic Blog Post Likes
 -- Run this in your Supabase Project's SQL Editor (Dashboard -> SQL Editor -> New Query)
+-- Safe to run on existing databases: preserves all existing post_likes and post_like_visitors rows.
 
-CREATE OR REPLACE FUNCTION public.increment_like(slug_input TEXT, visitor_id_input TEXT)
+CREATE TABLE IF NOT EXISTS public.post_likes (
+  post_slug TEXT PRIMARY KEY,
+  like_count INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS public.post_like_visitors (
+  post_slug TEXT NOT NULL,
+  visitor_id TEXT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  PRIMARY KEY (post_slug, visitor_id)
+);
+
+ALTER TABLE public.post_likes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.post_like_visitors ENABLE ROW LEVEL SECURITY;
+
+DROP FUNCTION IF EXISTS public.increment_like(TEXT, TEXT);
+
+CREATE OR REPLACE FUNCTION public.increment_like(
+  slug_input TEXT,
+  visitor_hash_input TEXT,
+  legacy_visitor_id_input TEXT DEFAULT NULL
+)
 RETURNS JSON
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public
 AS $$
 DECLARE
-  v_inserted BOOLEAN := false;
+  v_inserted INT := 0;
   v_new_count INT := 0;
 BEGIN
-  -- 1. Try to record visitor like atomically in post_like_visitors
-  -- If (post_slug, visitor_id) already exists, ON CONFLICT DO NOTHING prevents duplicates
+  PERFORM pg_advisory_xact_lock(hashtext(slug_input || ':' || visitor_hash_input));
+
+  -- 1. Already liked under canonical hashed visitor_id
+  IF EXISTS (
+    SELECT 1 FROM public.post_like_visitors
+    WHERE post_slug = slug_input AND visitor_id = visitor_hash_input
+  ) THEN
+    SELECT COALESCE(like_count, 0) INTO v_new_count
+    FROM public.post_likes
+    WHERE post_slug = slug_input;
+
+    RETURN json_build_object('success', true, 'alreadyLiked', true, 'like_count', COALESCE(v_new_count, 0));
+  END IF;
+
+  -- 2. Legacy compatibility: if raw visitor_id already exists, backfill hash without incrementing
+  IF legacy_visitor_id_input IS NOT NULL
+     AND legacy_visitor_id_input <> ''
+     AND EXISTS (
+       SELECT 1 FROM public.post_like_visitors
+       WHERE post_slug = slug_input AND visitor_id = legacy_visitor_id_input
+     ) THEN
+    INSERT INTO public.post_like_visitors (post_slug, visitor_id)
+    VALUES (slug_input, visitor_hash_input)
+    ON CONFLICT (post_slug, visitor_id) DO NOTHING;
+
+    SELECT COALESCE(like_count, 0) INTO v_new_count
+    FROM public.post_likes
+    WHERE post_slug = slug_input;
+
+    RETURN json_build_object('success', true, 'alreadyLiked', true, 'like_count', COALESCE(v_new_count, 0));
+  END IF;
+
+  -- 3. Brand new like: record hash and increment post_likes atomically
   INSERT INTO public.post_like_visitors (post_slug, visitor_id)
-  VALUES (slug_input, visitor_id_input)
+  VALUES (slug_input, visitor_hash_input)
   ON CONFLICT (post_slug, visitor_id) DO NOTHING;
 
   GET DIAGNOSTICS v_inserted = ROW_COUNT;
 
-  IF v_inserted THEN
-    -- 2. New like: increment like_count in post_likes in the same transaction
+  IF v_inserted > 0 THEN
     INSERT INTO public.post_likes (post_slug, like_count)
     VALUES (slug_input, 1)
     ON CONFLICT (post_slug)
@@ -28,17 +81,16 @@ BEGIN
 
     RETURN json_build_object('success', true, 'alreadyLiked', false, 'like_count', v_new_count);
   ELSE
-    -- 3. Visitor already liked: fetch and return current like_count without incrementing
     SELECT COALESCE(like_count, 0) INTO v_new_count
     FROM public.post_likes
     WHERE post_slug = slug_input;
 
-    RETURN json_build_object('success', true, 'alreadyLiked', true, 'like_count', v_new_count);
+    RETURN json_build_object('success', true, 'alreadyLiked', true, 'like_count', COALESCE(v_new_count, 0));
   END IF;
 END;
 $$;
 
--- Grant execution permissions
-GRANT EXECUTE ON FUNCTION public.increment_like(TEXT, TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.increment_like(TEXT, TEXT) TO anon;
-GRANT EXECUTE ON FUNCTION public.increment_like(TEXT, TEXT) TO authenticated;
+REVOKE ALL ON FUNCTION public.increment_like(TEXT, TEXT, TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.increment_like(TEXT, TEXT, TEXT) FROM anon;
+REVOKE ALL ON FUNCTION public.increment_like(TEXT, TEXT, TEXT) FROM authenticated;
+GRANT EXECUTE ON FUNCTION public.increment_like(TEXT, TEXT, TEXT) TO service_role;

@@ -1,3 +1,5 @@
+import * as crypto from 'crypto';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   type ApiRequest,
   type ApiResponse,
@@ -5,90 +7,142 @@ import {
   VISITOR_ID_REGEX,
   getAdminSupabase,
   getClientIp,
+  isLocalhostRequest,
   isRateLimited,
   parseRequestBody,
   parseRequestQuery,
 } from './_utils.js';
 
-export default async function handler(req: ApiRequest, res: ApiResponse) {
-  res.setHeader('Cache-Control', 'no-store');
+export interface ClapsHandlerDeps {
+  getSupabase?: () => SupabaseClient;
+  isRateLimitedFn?: (key: string, limit?: number, windowMs?: number) => boolean;
+}
 
-  if (req.method === 'OPTIONS') {
-    return res.status(204).json({});
+export function hashClapVisitorId(salt: string, visitorId: string): string {
+  return crypto
+    .createHash('sha256')
+    .update(`${salt}:post-clap:${visitorId}`)
+    .digest('hex');
+}
+
+async function readPostClapCount(supabase: SupabaseClient, slug: string): Promise<number> {
+  const { data, error } = await supabase
+    .from('post_claps')
+    .select('clap_count')
+    .eq('post_slug', slug)
+    .maybeSingle();
+
+  if (error && error.code !== 'PGRST116') {
+    throw error;
   }
 
-  const ip = getClientIp(req);
+  return typeof data?.clap_count === 'number'
+    ? data.clap_count
+    : Number(data?.clap_count) || 0;
+}
 
-  // Rate limiting check: 60 requests per minute per IP
-  if (isRateLimited(`claps:${ip}`, 60, 60 * 1000)) {
-    return res.status(429).json({
-      error: 'Too many requests. Please try again later.',
-    });
-  }
+export function createClapsHandler(deps: ClapsHandlerDeps = {}) {
+  const getSupabase = deps.getSupabase ?? getAdminSupabase;
+  const checkRateLimit = deps.isRateLimitedFn ?? isRateLimited;
 
-  let supabase;
-  try {
-    supabase = getAdminSupabase();
-  } catch (err: any) {
-    console.error('Supabase initialization error in claps API:', err?.message || err);
-    return res.status(500).json({ error: 'Database service configuration error.' });
-  }
+  return async function handler(req: ApiRequest, res: ApiResponse) {
+    res.setHeader('Cache-Control', 'no-store');
 
-  // Handle GET request: return clap count and whether visitor has clapped
-  if (req.method === 'GET') {
-    const query = parseRequestQuery(req);
-    const slug = query.slug?.trim();
-    const visitorId = query.visitorId?.trim();
-
-    if (!slug || !SLUG_REGEX.test(slug)) {
-      return res.status(400).json({ error: 'Valid post slug is required.' });
+    if (req.method === 'OPTIONS') {
+      return res.status(204).json({});
     }
 
-    try {
-      const [clapResult, visitorResult] = await Promise.all([
-        supabase
-          .from('post_claps')
-          .select('clap_count')
-          .eq('post_slug', slug)
-          .maybeSingle(),
-        visitorId && VISITOR_ID_REGEX.test(visitorId)
-          ? supabase
-              .from('post_clap_visitors')
-              .select('visitor_id')
-              .eq('post_slug', slug)
-              .eq('visitor_id', visitorId)
-              .maybeSingle()
-          : Promise.resolve({ data: null, error: null }),
-      ]);
-
-      if (clapResult.error) {
-        console.error('Error fetching post claps in GET /api/claps:', clapResult.error);
-        return res.status(500).json({ error: 'Failed to fetch clap count.' });
-      }
-
-      if (visitorResult.error) {
-        console.error('Error checking visitor clap status in GET /api/claps:', visitorResult.error);
-      }
-
-      const rawCount = clapResult.data?.clap_count;
-      const count = typeof rawCount === 'number' ? rawCount : Number(rawCount) || 0;
-      const hasClapped = Boolean(visitorResult.data?.visitor_id);
-
-      return res.status(200).json({
-        clapCount: count,
-        clap_count: count,
-        hasClapped,
+    const ip = getClientIp(req);
+    if (checkRateLimit(`claps:${ip}`, 60, 60 * 1000)) {
+      return res.status(429).json({
+        error: 'Too many requests. Please try again later.',
       });
-    } catch (error: any) {
-      console.error('Unexpected error in GET /api/claps:', error?.message || error);
-      return res.status(500).json({ error: 'Internal server error.' });
     }
-  }
 
-  // Handle POST request: record clap and increment count atomically
-  if (req.method === 'POST') {
+    let supabase: SupabaseClient;
     try {
-      const body = await parseRequestBody(req);
+      supabase = getSupabase();
+    } catch (err: any) {
+      console.error('Supabase initialization error in claps API:', err?.message || err);
+      return res.status(500).json({ error: 'Database service configuration error.' });
+    }
+
+    // Handle GET request: return clap count and whether visitor has clapped
+    if (req.method === 'GET') {
+      const query = parseRequestQuery(req);
+      const slug = query.slug?.trim();
+      const visitorId = query.visitorId?.trim();
+
+      if (!slug || !SLUG_REGEX.test(slug)) {
+        return res.status(400).json({ error: 'Valid post slug is required.' });
+      }
+
+      const salt = process.env.VISITOR_HASH_SALT;
+      const validVisitor = Boolean(visitorId && VISITOR_ID_REGEX.test(visitorId));
+      const idsToCheck = validVisitor
+        ? salt
+          ? [hashClapVisitorId(salt, visitorId!), visitorId!]
+          : [visitorId!]
+        : [];
+
+      try {
+        const [clapResult, visitorResult] = await Promise.all([
+          supabase
+            .from('post_claps')
+            .select('clap_count')
+            .eq('post_slug', slug)
+            .maybeSingle(),
+          idsToCheck.length > 0
+            ? supabase
+                .from('post_clap_visitors')
+                .select('visitor_id')
+                .eq('post_slug', slug)
+                .in('visitor_id', idsToCheck)
+                .limit(1)
+                .maybeSingle()
+            : Promise.resolve({ data: null, error: null }),
+        ]);
+
+        if (clapResult.error) {
+          console.error('Error fetching post claps in GET /api/claps:', clapResult.error);
+          return res.status(500).json({ error: 'Failed to fetch clap count.' });
+        }
+
+        if (visitorResult.error) {
+          console.error('Error checking visitor clap status in GET /api/claps:', visitorResult.error);
+        }
+
+        const rawCount = clapResult.data?.clap_count;
+        const count = typeof rawCount === 'number' ? rawCount : Number(rawCount) || 0;
+        const hasClapped = Boolean(visitorResult.data?.visitor_id);
+
+        return res.status(200).json({
+          clapCount: count,
+          clap_count: count,
+          hasClapped,
+        });
+      } catch (error: any) {
+        console.error('Unexpected error in GET /api/claps:', error?.message || error);
+        return res.status(500).json({ error: 'Internal server error.' });
+      }
+    }
+
+    // Handle POST request: record clap and increment count atomically via RPC
+    if (req.method === 'POST') {
+      const salt = process.env.VISITOR_HASH_SALT;
+      if (!salt) {
+        console.error('Server configuration error: VISITOR_HASH_SALT environment variable is required.');
+        return res.status(500).json({ error: 'Server security configuration error.' });
+      }
+
+      let body: Record<string, any>;
+      try {
+        body = await parseRequestBody(req);
+      } catch (parseErr: any) {
+        console.error('Error parsing request body in POST /api/claps:', parseErr?.message || parseErr);
+        return res.status(400).json({ error: 'Invalid request body.' });
+      }
+
       const rawSlug = body.slug;
       const slug = typeof rawSlug === 'string' ? rawSlug.trim() : '';
 
@@ -103,84 +157,68 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         return res.status(400).json({ error: 'Valid visitorId is required.' });
       }
 
-      // Try inserting into post_clap_visitors (primary key (post_slug, visitor_id))
-      const { error: insertError } = await supabase
-        .from('post_clap_visitors')
-        .insert({ post_slug: slug, visitor_id: visitorId });
+      const isLocal =
+        isLocalhostRequest(req) ||
+        ip === '127.0.0.1' ||
+        ip === '::1' ||
+        ip === '::ffff:127.0.0.1';
 
-      if (insertError) {
-        // Code 23505 is PostgreSQL unique constraint violation: already clapped!
-        if (insertError.code === '23505') {
-          const { data: currentData, error: readError } = await supabase
-            .from('post_claps')
-            .select('clap_count')
-            .eq('post_slug', slug)
-            .maybeSingle();
-
-          if (readError && readError.code !== 'PGRST116') {
-            console.error('Error reading post_claps after duplicate insert:', readError);
-          }
-
-          const rawCount = currentData?.clap_count;
-          const count = typeof rawCount === 'number' ? rawCount : Number(rawCount) || 0;
-
+      if (isLocal) {
+        try {
+          const count = await readPostClapCount(supabase, slug);
           return res.status(200).json({
             success: true,
-            alreadyClapped: true,
+            alreadyClapped: false,
             clapCount: count,
             clap_count: count,
           });
+        } catch (err: any) {
+          console.error('Error reading post claps on localhost:', err?.message || err);
+          return res.status(500).json({ error: 'Failed to fetch clap count.' });
+        }
+      }
+
+      const visitorHash = hashClapVisitorId(salt, visitorId);
+
+      try {
+        const { data: rpcData, error: rpcError } = await supabase.rpc('increment_clap', {
+          slug_input: slug,
+          visitor_hash_input: visitorHash,
+          legacy_visitor_id_input: visitorId,
+        });
+
+        if (rpcError) {
+          console.error('Error recording clap via increment_clap RPC:', rpcError.message || rpcError);
+          return res.status(500).json({ error: 'Failed to record clap.' });
         }
 
-        console.error('Error inserting into post_clap_visitors in POST /api/claps:', insertError);
-        return res.status(500).json({ error: 'Failed to record clap.' });
+        const payload = Array.isArray(rpcData)
+          ? (rpcData[0] as Record<string, unknown> | undefined)
+          : (rpcData as Record<string, unknown> | null);
+        const rawCount = payload?.clap_count ?? payload?.clapCount;
+        const count = typeof rawCount === 'number' ? rawCount : Number(rawCount);
+
+        if (!Number.isFinite(count)) {
+          console.error('Invalid clap_count returned by increment_clap RPC:', rpcData);
+          return res.status(500).json({ error: 'Failed to record clap.' });
+        }
+
+        const alreadyClapped = Boolean(payload?.alreadyClapped);
+        return res.status(200).json({
+          success: true,
+          alreadyClapped,
+          clapCount: count,
+          clap_count: count,
+        });
+      } catch (error: any) {
+        console.error('Unexpected error in POST /api/claps:', error?.message || error);
+        return res.status(500).json({ error: 'Internal server error.' });
       }
-
-      // New visitor clap recorded! Increment post_claps.clap_count
-      const { data: existingClap, error: fetchError } = await supabase
-        .from('post_claps')
-        .select('clap_count')
-        .eq('post_slug', slug)
-        .maybeSingle();
-
-      if (fetchError && fetchError.code !== 'PGRST116') {
-        console.error('Error reading post_claps in POST /api/claps:', fetchError);
-        return res.status(500).json({ error: 'Failed to read clap count.' });
-      }
-
-      const currentCount = typeof existingClap?.clap_count === 'number'
-        ? existingClap.clap_count
-        : Number(existingClap?.clap_count) || 0;
-
-      const nextCount = currentCount + 1;
-
-      const { data: updatedClap, error: updateError } = await supabase
-        .from('post_claps')
-        .upsert(
-          { post_slug: slug, clap_count: nextCount },
-          { onConflict: 'post_slug' }
-        )
-        .select('clap_count')
-        .single();
-
-      if (updateError) {
-        console.error('Error updating post_claps in POST /api/claps:', updateError);
-        return res.status(500).json({ error: 'Failed to update clap count.' });
-      }
-
-      const finalCount = updatedClap?.clap_count ?? nextCount;
-      return res.status(200).json({
-        success: true,
-        alreadyClapped: false,
-        clapCount: finalCount,
-        clap_count: finalCount,
-      });
-    } catch (error: any) {
-      console.error('Unexpected error in POST /api/claps:', error?.message || error);
-      return res.status(500).json({ error: 'Internal server error.' });
     }
-  }
 
-  res.setHeader('Allow', 'GET, POST, OPTIONS');
-  return res.status(405).json({ error: 'Method Not Allowed' });
+    res.setHeader('Allow', 'GET, POST, OPTIONS');
+    return res.status(405).json({ error: 'Method Not Allowed' });
+  };
 }
+
+export default createClapsHandler();

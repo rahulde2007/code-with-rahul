@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { getVisitorId } from '../lib/visitor';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { isLocalhost } from '../lib/utils';
 import { photos } from '../data/photos';
 
 export interface UsePhotoLikesReturn {
@@ -140,6 +141,12 @@ export const usePhotoLikes = (): UsePhotoLikesReturn => {
       }));
       saveUserLovedToStorage(photoId);
       setPhotoLikesError(null);
+
+      // Localhost guard: do not send POST to avoid altering live database counts
+      if (isLocalhost()) {
+        setLovingPhoto(false);
+        return;
+      }
 
       try {
         // 2. Persist to API
