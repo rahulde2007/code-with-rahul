@@ -204,7 +204,7 @@ const GitHubContributions = () => {
   return (
     <>
       <section id="contributions" className="pt-4 pb-8 bg-background">
-        <div className="max-w-[690px] mx-auto w-full px-2 sm:px-6">
+        <div className="max-w-[690px] mx-auto w-full px-6">
           <ScrollReveal className="mb-6">
             <h4 className="text-2xl md:text-2xl font-extrabold text-foreground text-left font-hanken">
               GitHub Activity
@@ -223,8 +223,8 @@ const GitHubContributions = () => {
           </ScrollReveal>
 
           <ScrollReveal className="w-full mt-8" delay={0.15}>
-            <div className="w-full border border-border bg-card rounded-lg py-3 px-2 sm:py-3 sm:px-5 shadow-lg">
-              <div className="mb-2.5 sm:mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <div className="w-full border border-border bg-card rounded-lg p-4 sm:py-3 sm:px-5 shadow-lg">
+              <div className="mb-4 sm:mb-3 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="text-sm font-hanken text-muted-foreground">
                   Total contributions in{' '}
                   {selectedYear === 'Default'
@@ -293,26 +293,26 @@ const GitHubContributions = () => {
                   </button>
                 </div>
               ) : (
-                <div className="w-full">
+                <div className="w-full overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] pb-2 sm:overflow-visible sm:pb-0">
                   <div
-                    className="w-full"
+                    className="min-w-max sm:min-w-0 sm:w-full"
                     aria-busy={isLoading}
                     aria-label={`${calendar?.totalContributions ?? 0} contributions from ${calendar?.from ?? ''} to ${calendar?.to ?? ''}`}
                   >
-                    <div className="mb-0.5 flex items-center">
-                      <div className="mr-1 w-[18px] shrink-0 sm:mr-2 sm:w-[28px]" aria-hidden="true" />
+                    <div className="mb-1 sm:mb-0.5 flex items-center">
+                      <div className="mr-2 w-[24px] shrink-0 sm:w-[28px]" aria-hidden="true" />
                       <div
-                        className="grid min-w-0 flex-1 gap-[1px] sm:gap-[2px] text-[8px] sm:text-xs font-hanken text-muted-foreground/70"
+                        className="flex gap-[2px] sm:grid sm:min-w-0 sm:flex-1 text-[11px] sm:text-xs font-hanken text-muted-foreground/70"
                         style={{ gridTemplateColumns: `repeat(${weekCount}, minmax(0, 1fr))` }}
                       >
                         {isLoading
                           ? Array.from({ length: 53 }, (_, index) => (
-                              <span key={index} className="block" />
+                              <span key={index} className="block w-[9px] shrink-0 sm:w-auto" />
                             ))
                           : weeks.map((_, index) => (
                               <span
                                 key={index}
-                                className="overflow-visible whitespace-nowrap"
+                                className="w-[9px] shrink-0 sm:w-auto overflow-visible whitespace-nowrap"
                               >
                                 {monthLabels.get(index) ?? ''}
                               </span>
@@ -321,7 +321,7 @@ const GitHubContributions = () => {
                     </div>
 
                     <div className="flex items-stretch">
-                      <div className="mr-1 grid w-[18px] shrink-0 grid-rows-7 gap-[1px] text-[8px] leading-none sm:mr-2 sm:w-[28px] sm:gap-[2px] sm:text-[11px] font-hanken text-muted-foreground/70">
+                      <div className="mr-2 grid w-[24px] shrink-0 grid-rows-7 gap-[2px] text-[11px] leading-none sm:w-[28px] font-hanken text-muted-foreground/70">
                         {['', 'Mon', '', 'Wed', '', 'Fri', ''].map((label, index) => (
                           <span key={index} className="flex items-center">
                             {label}
@@ -331,22 +331,22 @@ const GitHubContributions = () => {
 
                       <div
                         ref={gridRef}
-                        className="grid min-w-0 flex-1 gap-[1px] sm:gap-[2px]"
+                        className="inline-flex gap-[2px] sm:grid sm:min-w-0 sm:flex-1"
                         style={{ gridTemplateColumns: `repeat(${weekCount}, minmax(0, 1fr))` }}
                       >
                         {isLoading
                           ? Array.from({ length: 53 }, (_, weekIndex) => (
-                              <div key={weekIndex} className="flex flex-col gap-[1px] sm:gap-[2px]">
+                              <div key={weekIndex} className="flex flex-col gap-[2px]">
                                 {Array.from({ length: 7 }, (_, dayIndex) => (
                                   <span
                                     key={dayIndex}
-                                    className="w-full h-[7px] sm:h-auto sm:aspect-square animate-pulse rounded-[2px] bg-muted sm:rounded-sm"
+                                    className="w-[9px] h-[9px] sm:w-full sm:h-auto sm:aspect-square animate-pulse rounded-sm bg-muted"
                                   />
                                 ))}
                               </div>
                             ))
                           : weeks.map((week, weekIndex) => (
-                              <div key={weekIndex} className="flex flex-col gap-[1px] sm:gap-[2px]">
+                              <div key={weekIndex} className="flex flex-col gap-[2px]">
                                 {week.map((day, dayIndex) =>
                                   day ? (
                                     <div
@@ -354,7 +354,7 @@ const GitHubContributions = () => {
                                       role="img"
                                       aria-label={`${formatDate(day.date, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}: ${day.contributionCount} contribution${day.contributionCount === 1 ? '' : 's'}`}
                                       title={`${formatDate(day.date, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })} · ${day.contributionCount} contribution${day.contributionCount === 1 ? '' : 's'}`}
-                                      className={`w-full h-[7px] sm:h-auto sm:aspect-square rounded-[2px] transition-all duration-300 hover:ring-2 hover:ring-[#00DC82]/40 sm:rounded-sm ${
+                                      className={`w-[9px] h-[9px] sm:w-full sm:h-auto sm:aspect-square rounded-sm transition-all duration-300 hover:ring-2 hover:ring-[#00DC82]/40 ${
                                         getContributionColor(day.contributionCount)
                                       } ${isGridInView ? 'animate-fade-in' : 'opacity-0'}`}
                                       style={{
@@ -368,7 +368,7 @@ const GitHubContributions = () => {
                                     <span
                                       key={`empty-${weekIndex}-${dayIndex}`}
                                       aria-hidden="true"
-                                      className="w-full h-[7px] sm:h-auto sm:aspect-square"
+                                      className="w-[9px] h-[9px] sm:w-full sm:h-auto sm:aspect-square"
                                     />
                                   ),
                                 )}
@@ -381,7 +381,7 @@ const GitHubContributions = () => {
               )}
 
               {!error && (
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs sm:text-sm text-muted-foreground">
+                <div className="mt-3 sm:mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs sm:text-sm text-muted-foreground">
                   <div className="flex items-center gap-1.5 sm:gap-2">
                     <span className="font-medium font-hanken">Less</span>
                     <div className="flex gap-1" aria-hidden="true">
