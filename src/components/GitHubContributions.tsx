@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useInView } from 'framer-motion';
 import { ArrowUpRight, Github } from 'lucide-react';
 import ScrollReveal from './ui/ScrollReveal';
@@ -8,7 +8,9 @@ import type { ContributionCalendar, ContributionDay } from '../lib/githubContrib
 
 type CalendarDay = ContributionDay | null;
 type TooltipState = {
+  cellCenterX: number;
   x: number;
+  arrowOffset: number;
   y: number;
   below: boolean;
   text: string;
@@ -86,6 +88,7 @@ const GitHubContributions = () => {
   const [refreshCount, setRefreshCount] = useState(0);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
   const isGridInView = useInView(gridRef, { once: true, margin: '-50px' });
 
   useEffect(() => {
@@ -178,20 +181,65 @@ const GitHubContributions = () => {
     return 'bg-[#00DC82]';
   };
 
-  const showTooltip = (event: MouseEvent<HTMLDivElement>, day: ContributionDay) => {
-    const rect = event.currentTarget.getBoundingClientRect();
+  const showTooltipForCell = (cell: HTMLElement, day: ContributionDay) => {
+    const rect = cell.getBoundingClientRect();
+    const cellCenterX = rect.left + rect.width / 2;
     const below = rect.top < 54;
-    const tooltipWidth = Math.min(300, window.innerWidth - 24);
     setTooltip({
-      x: Math.min(
-        Math.max(rect.left + rect.width / 2, tooltipWidth / 2 + 12),
-        window.innerWidth - tooltipWidth / 2 - 12,
-      ),
-      y: below ? rect.bottom + 8 : rect.top - 8,
+      cellCenterX,
+      x: cellCenterX,
+      arrowOffset: 0,
+      y: below ? rect.bottom + 6 : rect.top - 6,
       below,
       text: `${formatDate(day.date, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })} · ${day.contributionCount} contribution${day.contributionCount === 1 ? '' : 's'}`,
     });
   };
+
+  useLayoutEffect(() => {
+    if (!tooltip || !tooltipRef.current) return;
+    const halfWidth = tooltipRef.current.offsetWidth / 2;
+    const margin = 8;
+    const minX = halfWidth + margin;
+    const maxX = window.innerWidth - halfWidth - margin;
+    const clampedX =
+      minX <= maxX
+        ? Math.min(Math.max(tooltip.cellCenterX, minX), maxX)
+        : window.innerWidth / 2;
+    const maxArrowOffset = Math.max(0, halfWidth - 10);
+    const arrowOffset = Math.min(
+      Math.max(tooltip.cellCenterX - clampedX, -maxArrowOffset),
+      maxArrowOffset,
+    );
+
+    if (clampedX !== tooltip.x || arrowOffset !== tooltip.arrowOffset) {
+      setTooltip((prev) =>
+        prev ? { ...prev, x: clampedX, arrowOffset } : null,
+      );
+    }
+  }, [tooltip]);
+
+  useEffect(() => {
+    if (!tooltip) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        gridRef.current &&
+        event.target instanceof Node &&
+        !gridRef.current.contains(event.target)
+      ) {
+        setTooltip(null);
+      }
+    };
+
+    const handleScroll = () => setTooltip(null);
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, [tooltip]);
 
   const playClickSound = () => {
     const audio = new Audio('/Audio/mouse-click.mp3');
@@ -293,7 +341,10 @@ const GitHubContributions = () => {
                   </button>
                 </div>
               ) : (
-                <div className="w-full overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] pb-2 sm:overflow-visible sm:pb-0">
+                <div
+                  className="w-full overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] pb-2 sm:overflow-visible sm:pb-0"
+                  onScroll={() => setTooltip(null)}
+                >
                   <div
                     className="min-w-max sm:min-w-0 sm:w-full"
                     aria-busy={isLoading}
@@ -353,16 +404,27 @@ const GitHubContributions = () => {
                                       key={day.date}
                                       role="img"
                                       aria-label={`${formatDate(day.date, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}: ${day.contributionCount} contribution${day.contributionCount === 1 ? '' : 's'}`}
-                                      title={`${formatDate(day.date, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })} · ${day.contributionCount} contribution${day.contributionCount === 1 ? '' : 's'}`}
-                                      className={`w-[9px] h-[9px] sm:w-full sm:h-auto sm:aspect-square rounded-sm transition-all duration-300 hover:ring-2 hover:ring-[#00DC82]/40 ${
+                                      className={`w-[9px] h-[9px] sm:w-full sm:h-auto sm:aspect-square rounded-sm transition-all duration-300 hover:ring-2 hover:ring-[#00DC82]/40 cursor-pointer ${
                                         getContributionColor(day.contributionCount)
                                       } ${isGridInView ? 'animate-fade-in' : 'opacity-0'}`}
                                       style={{
                                         animationDelay: `${(weekIndex * 7 + dayIndex) * 12}ms`,
                                         animationFillMode: 'both',
                                       }}
-                                      onMouseEnter={(event) => showTooltip(event, day)}
-                                      onMouseLeave={() => setTooltip(null)}
+                                      onPointerEnter={(event) => {
+                                        if (event.pointerType === 'mouse') {
+                                          showTooltipForCell(event.currentTarget, day);
+                                        }
+                                      }}
+                                      onPointerLeave={(event) => {
+                                        if (event.pointerType === 'mouse') {
+                                          setTooltip(null);
+                                        }
+                                      }}
+                                      onClick={(event) => {
+                                        event.stopPropagation();
+                                        showTooltipForCell(event.currentTarget, day);
+                                      }}
                                     />
                                   ) : (
                                     <span
@@ -414,22 +476,26 @@ const GitHubContributions = () => {
         </div>
       </section>
 
-      {tooltip && (
-        <div
-          role="tooltip"
-          className={`fixed z-[100] pointer-events-none -translate-x-1/2 px-3 py-1.5 text-xs font-semibold text-white bg-neutral-900 dark:text-black dark:bg-white rounded-md shadow-xl font-satoshi whitespace-nowrap ${
-            tooltip.below ? '' : '-translate-y-full'
-          }`}
-          style={{ top: tooltip.y, left: tooltip.x }}
-        >
-          {tooltip.text}
-          <span
-            className={`absolute left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-neutral-900 dark:bg-white ${
-              tooltip.below ? '-top-1' : '-bottom-1'
+      {tooltip &&
+        createPortal(
+          <div
+            ref={tooltipRef}
+            role="tooltip"
+            className={`fixed z-[100] pointer-events-none transform -translate-x-1/2 px-3 py-1.5 text-xs font-semibold text-white bg-neutral-900 dark:text-black dark:bg-white rounded-md shadow-xl font-satoshi whitespace-nowrap ${
+              tooltip.below ? '' : '-translate-y-full'
             }`}
-          />
-        </div>
-      )}
+            style={{ top: tooltip.y, left: tooltip.x }}
+          >
+            {tooltip.text}
+            <div
+              className={`absolute -translate-x-1/2 w-2 h-2 bg-neutral-900 dark:bg-white rotate-45 ${
+                tooltip.below ? '-top-[4px]' : '-bottom-[4px]'
+              }`}
+              style={{ left: `calc(50% + ${tooltip.arrowOffset}px)` }}
+            />
+          </div>,
+          document.body,
+        )}
     </>
   );
 };
