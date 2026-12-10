@@ -204,7 +204,7 @@ const GitHubContributions = () => {
   return (
     <>
       <section id="contributions" className="pt-4 pb-8 bg-background">
-        <div className="max-w-[690px] mx-auto w-full px-4 sm:px-6">
+        <div className="max-w-[690px] mx-auto w-full px-2 sm:px-6">
           <ScrollReveal className="mb-6">
             <h4 className="text-2xl md:text-2xl font-extrabold text-foreground text-left font-hanken">
               GitHub Activity
@@ -223,7 +223,7 @@ const GitHubContributions = () => {
           </ScrollReveal>
 
           <ScrollReveal className="w-full mt-8" delay={0.15}>
-            <div className="w-full border border-border bg-card rounded-lg py-2.5 px-3 sm:py-3 sm:px-5 shadow-lg">
+            <div className="w-full border border-border bg-card rounded-lg py-3 px-2 sm:py-3 sm:px-5 shadow-lg">
               <div className="mb-2.5 sm:mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <div className="text-sm font-hanken text-muted-foreground">
                   Total contributions in{' '}
@@ -300,9 +300,9 @@ const GitHubContributions = () => {
                     aria-label={`${calendar?.totalContributions ?? 0} contributions from ${calendar?.from ?? ''} to ${calendar?.to ?? ''}`}
                   >
                     <div className="mb-0.5 flex items-center">
-                      <div className="mr-1.5 w-[22px] shrink-0 sm:mr-2 sm:w-[28px]" aria-hidden="true" />
+                      <div className="mr-1 w-[18px] shrink-0 sm:mr-2 sm:w-[28px]" aria-hidden="true" />
                       <div
-                        className="grid flex-1 gap-[1px] sm:gap-[2px] text-[9px] sm:text-xs font-hanken text-muted-foreground/70"
+                        className="grid min-w-0 flex-1 gap-[1px] sm:gap-[2px] text-[8px] sm:text-xs font-hanken text-muted-foreground/70"
                         style={{ gridTemplateColumns: `repeat(${weekCount}, minmax(0, 1fr))` }}
                       >
                         {isLoading
@@ -321,7 +321,7 @@ const GitHubContributions = () => {
                     </div>
 
                     <div className="flex items-stretch">
-                      <div className="mr-1.5 grid w-[22px] shrink-0 grid-rows-7 gap-[1px] text-[9px] leading-none sm:mr-2 sm:w-[28px] sm:gap-[2px] sm:text-[11px] font-hanken text-muted-foreground/70">
+                      <div className="mr-1 grid w-[18px] shrink-0 grid-rows-7 gap-[1px] text-[8px] leading-none sm:mr-2 sm:w-[28px] sm:gap-[2px] sm:text-[11px] font-hanken text-muted-foreground/70">
                         {['', 'Mon', '', 'Wed', '', 'Fri', ''].map((label, index) => (
                           <span key={index} className="flex items-center">
                             {label}
@@ -331,7 +331,7 @@ const GitHubContributions = () => {
 
                       <div
                         ref={gridRef}
-                        className="grid flex-1 gap-[1px] sm:gap-[2px]"
+                        className="grid min-w-0 flex-1 gap-[1px] sm:gap-[2px]"
                         style={{ gridTemplateColumns: `repeat(${weekCount}, minmax(0, 1fr))` }}
                       >
                         {isLoading
@@ -340,7 +340,7 @@ const GitHubContributions = () => {
                                 {Array.from({ length: 7 }, (_, dayIndex) => (
                                   <span
                                     key={dayIndex}
-                                    className="w-full aspect-square animate-pulse rounded-[2px] bg-muted sm:rounded-sm"
+                                    className="w-full h-[7px] sm:h-auto sm:aspect-square animate-pulse rounded-[2px] bg-muted sm:rounded-sm"
                                   />
                                 ))}
                               </div>
@@ -354,7 +354,7 @@ const GitHubContributions = () => {
                                       role="img"
                                       aria-label={`${formatDate(day.date, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}: ${day.contributionCount} contribution${day.contributionCount === 1 ? '' : 's'}`}
                                       title={`${formatDate(day.date, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })} · ${day.contributionCount} contribution${day.contributionCount === 1 ? '' : 's'}`}
-                                      className={`w-full aspect-square rounded-[2px] transition-all duration-300 hover:ring-2 hover:ring-[#00DC82]/40 sm:rounded-sm ${
+                                      className={`w-full h-[7px] sm:h-auto sm:aspect-square rounded-[2px] transition-all duration-300 hover:ring-2 hover:ring-[#00DC82]/40 sm:rounded-sm ${
                                         getContributionColor(day.contributionCount)
                                       } ${isGridInView ? 'animate-fade-in' : 'opacity-0'}`}
                                       style={{
@@ -368,7 +368,7 @@ const GitHubContributions = () => {
                                     <span
                                       key={`empty-${weekIndex}-${dayIndex}`}
                                       aria-hidden="true"
-                                      className="w-full aspect-square"
+                                      className="w-full h-[7px] sm:h-auto sm:aspect-square"
                                     />
                                   ),
                                 )}
