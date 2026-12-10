@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Database, Earth, FileText, Network, ServerCog, UserRound } from 'lucide-react';
+import { Database, Earth, FileText, Network, ServerCog } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { SiC, SiCplusplus, SiHtml5, SiPython } from 'react-icons/si';
 import {
@@ -355,9 +355,13 @@ const Hero = () => {
           </Link>
           <Link
             to="/about"
-            className="flex items-center gap-1.5 px-3.5 py-2 font-hanken rounded-lg bg-neutral-800 dark:bg-foreground hover:bg-zinc-700 dark:hover:bg-foreground/90 text-white dark:text-background font-medium text-sm sm:text-xs transition-all duration-200 shadow-sm"
+            className="flex items-center gap-2 sm:gap-1.5 px-4 py-2.5 sm:px-3.5 sm:py-2 font-hanken rounded-lg bg-neutral-800 dark:bg-foreground hover:bg-zinc-700 dark:hover:bg-foreground/90 text-white dark:text-background font-medium text-sm sm:text-xs transition-all duration-200 shadow-sm"
           >
-            <UserRound className="w-4 h-4" aria-hidden="true" />
+            <img
+              src={avatarTheme === 'logo' ? '/assets/avaterlogo.webp' : '/assets/RAHUL_DE_Photo.png'}
+              alt="Avatar"
+              className="w-[18px] h-[18px] sm:w-4 sm:h-4 rounded-full object-cover"
+            />
             About Me
           </Link>
         </div>
