@@ -49,7 +49,7 @@ const Cta = () => {
                     >
                       <div className="flex items-center shrink-0">
                         <img
-                          src="/assets/dp%20avater.png"
+                          src="/assets/RAHUL_DE_Photo.png"
                           alt="Rahul De"
                           className="w-5 h-5 sm:w-6 sm:h-6 rounded-full object-cover border border-border shadow-sm"
                         />
