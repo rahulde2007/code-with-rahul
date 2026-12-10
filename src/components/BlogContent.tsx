@@ -231,9 +231,9 @@ const BlogContent = () => {
             <div className="mb-10 flex flex-wrap items-center justify-between gap-4 text-sm text-muted-foreground">
               <div className="flex items-center gap-3">
                 <img
-                  src="https://avatars.githubusercontent.com/u/146111647?v=4"
+                  src="/assets/RAHUL_DE_Photo.png"
                   alt={post.author}
-                  className="w-10 h-10 rounded-full"
+                  className="w-10 h-10 rounded-full object-cover object-top"
                 />
                 <div className="flex flex-col">
                   <span className="text-foreground font-bold">{post.author}</span>
