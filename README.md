@@ -15,20 +15,6 @@ A personal developer portfolio and digital garden built with React, TypeScript, 
   <img src="https://img.shields.io/badge/Vercel-Serverless-000000?style=flat-square&logo=vercel&logoColor=white" alt="Vercel" />
 </p>
 
-<p>
-  <a href="https://code-with-rahul.vercel.app">
-    <img src="https://img.shields.io/badge/Visit_Live_Portfolio-code--with--rahul.vercel.app-00DC82?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Portfolio" />
-  </a>
-</p>
-
-</div>
-
----
-
-## Project Preview
-
-<div align="center">
-  <img src="./public/preview.png" alt="Code With Rahul Portfolio Preview" width="840" />
 </div>
 
 ---
@@ -144,21 +130,6 @@ code-with-rahul/
 ### RAHUL DE
 
 <p>
-  <a href="https://github.com/rahulde2007/">
-    <img src="https://img.shields.io/badge/GitHub-rahulde2007-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub" />
-  </a>
-  <a href="https://www.linkedin.com/in/rahul-de-dev2026?utm_source=share_via&utm_content=profile&utm_medium=member_android">
-    <img src="https://img.shields.io/badge/LinkedIn-Rahul_De-0A66C2?style=flat-square&logo=linkedin&logoColor=white" alt="LinkedIn" />
-  </a>
-  <a href="https://x.com/rahulde_937">
-    <img src="https://img.shields.io/badge/X-@rahulde__937-000000?style=flat-square&logo=x&logoColor=white" alt="X" />
-  </a>
-  <a href="https://www.instagram.com/rahulde_18/">
-    <img src="https://img.shields.io/badge/Instagram-@rahulde__18-E4405F?style=flat-square&logo=instagram&logoColor=white" alt="Instagram" />
-  </a>
-  <a href="https://www.threads.com/@rahulde_18?xmt=AQG0A4Y5DGEYa7zWj0sHiOUGOKcP7UNyr28EMBpL6i-J42o">
-    <img src="https://img.shields.io/badge/Threads-@rahulde__18-000000?style=flat-square&logo=threads&logoColor=white" alt="Threads" />
-  </a>
   <a href="mailto:rahulde937@gmail.com">
     <img src="https://img.shields.io/badge/Email-rahulde937%40gmail.com-EA4335?style=flat-square&logo=gmail&logoColor=white" alt="Email" />
   </a>
