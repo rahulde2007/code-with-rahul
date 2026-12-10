@@ -223,8 +223,8 @@ const GitHubContributions = () => {
           </ScrollReveal>
 
           <ScrollReveal className="w-full mt-8" delay={0.15}>
-            <div className="w-full border border-border bg-card rounded-lg p-3 sm:py-4 sm:px-5 shadow-lg">
-              <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="w-full border border-border bg-card rounded-lg py-2.5 px-3 sm:py-3 sm:px-5 shadow-lg">
+              <div className="mb-2.5 sm:mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <div className="text-sm font-hanken text-muted-foreground">
                   Total contributions in{' '}
                   {selectedYear === 'Default'
@@ -293,13 +293,13 @@ const GitHubContributions = () => {
                   </button>
                 </div>
               ) : (
-                <div className="w-full pb-1">
+                <div className="w-full">
                   <div
                     className="w-full"
                     aria-busy={isLoading}
                     aria-label={`${calendar?.totalContributions ?? 0} contributions from ${calendar?.from ?? ''} to ${calendar?.to ?? ''}`}
                   >
-                    <div className="mb-1 flex items-center">
+                    <div className="mb-0.5 flex items-center">
                       <div className="mr-1.5 w-[22px] shrink-0 sm:mr-2 sm:w-[28px]" aria-hidden="true" />
                       <div
                         className="grid flex-1 gap-[1px] sm:gap-[2px] text-[9px] sm:text-xs font-hanken text-muted-foreground/70"
@@ -381,7 +381,7 @@ const GitHubContributions = () => {
               )}
 
               {!error && (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs sm:text-sm text-muted-foreground">
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs sm:text-sm text-muted-foreground">
                   <div className="flex items-center gap-1.5 sm:gap-2">
                     <span className="font-medium font-hanken">Less</span>
                     <div className="flex gap-1" aria-hidden="true">
